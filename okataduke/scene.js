@@ -1040,7 +1040,7 @@
         pointer-events: none;
       }
       .okt-furn svg * {
-        pointer-events: visiblePainted;
+        pointer-events: none;
       }
       .okt-item {
         position: absolute;
@@ -1501,6 +1501,39 @@
       stage.style.transform = `translate3d(${cam.tx.toFixed(2)}px, ${cam.ty.toFixed(2)}px, 0) scale(${cam.scale.toFixed(4)})`;
     }
 
+    // 部屋の輪郭(六角形)の内側に画面が収まるように tx/ty を寄せる（Claude追記）
+    function clampToRoom(w, h) {
+      const s = cam.scale, sl = 14;
+      const W2 = (a, b, c) => { const p = worldToScene(a, b, c); return { x: p.sx, y: p.sy }; };
+      const lc = W2(0, GRID_SIZE, 0), fc = W2(GRID_SIZE, GRID_SIZE, 0);
+      const rc = W2(GRID_SIZE, 0, 0), tc = W2(0, 0, WALL_H);
+      const slope = (fc.y - lc.y) / (fc.x - lc.x);           // 床の手前の辺の傾き
+      const lt = W2(0, GRID_SIZE, WALL_H);
+      const tslope = (lt.y - tc.y) / (lt.x - tc.x);          // 壁の上の辺
+      const wallTopY = (x) => tc.y + Math.abs(x - tc.x) * Math.abs(tslope);
+      const floorL = (y) => lc.x + Math.max(0, y - lc.y) / slope; // その高さで床が始まる左端
+      const floorR = (y) => rc.x - Math.max(0, y - rc.y) / slope;
+      const W = w / s;
+      const top = (opts.topInset || 0);
+      let moved = { x: false, y: false };
+      // 下端: 画面の横幅が床に収まる高さまで
+      let B = (h - cam.ty) / s;
+      const Bmax = lc.y + ((rc.x - lc.x) + 2 * sl - W) * slope / 2;
+      if (B > Bmax) { cam.ty = h - Bmax * s; B = Bmax; moved.y = true; }
+      // 左右: 下端の高さで床の内側、上端で壁の内側
+      const T = (top - cam.ty) / s;
+      let lo = floorL(B) - sl, hi = floorR(B) + sl - W;
+      const dx = Math.max(0, (T + sl - tc.y) / Math.abs(tslope));   // 壁の上辺が上端より上にある範囲
+      lo = Math.max(lo, tc.x - dx); hi = Math.min(hi, tc.x + dx - W);
+      lo = Math.max(lo, lc.x - sl); hi = Math.min(hi, rc.x + sl - W);
+      if (lo <= hi) {
+        const L = -cam.tx / s;
+        const nL = clamp(L, lo, hi);
+        if (nL !== L) { cam.tx = -nL * s; moved.x = true; }
+      }
+      return moved;
+    }
+
     function clampCamera() {
       const { w, h } = getViewportSize();
       const sw = SCENE_W * cam.scale;
@@ -1527,6 +1560,12 @@
         const maxTy = pad + (opts.topInset || 0);
         if (cam.ty < minTy) { cam.ty = minTy; hitY = true; }
         else if (cam.ty > maxTy) { cam.ty = maxTy; hitY = true; }
+      }
+      // 部屋の外(床の手前の三角・壁の上の空)を画面に出さない（Claude追記）
+      if (sw > w && sh > h) {
+        const r = clampToRoom(w, h);
+        if (r.x) hitX = true;
+        if (r.y) hitY = true;
       }
       return { hitX, hitY };
     }
@@ -1577,16 +1616,76 @@
     }
 
     // 画面上のクライアント座標から最前面のアイテムIDを判定（見た目の範囲で判定）
-    function hitTestItem(clientX, clientY) {
-      const el = document.elementFromPoint(clientX, clientY);
-      if (!el) return null;
-      const itemEl = el.closest ? el.closest('.okt-item') : null;
-      if (!itemEl || !stage.contains(itemEl)) return null;
+    // 不透明ピクセルで判定する（画像の四角ではなく、物の形そのもの）
+    const alphaCache = new Map();
+    function alphaAt(imgEl, clientX, clientY) {
+      const href = imgEl.getAttribute('href') || imgEl.getAttribute('xlink:href');
+      if (!href) return 1;
+      let c = alphaCache.get(href);
+      if (!c) {
+        c = { ready: false };
+        alphaCache.set(href, c);
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+            const cx = cv.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(im, 0, 0);
+            c.data = cx.getImageData(0, 0, cv.width, cv.height).data;
+            c.w = cv.width; c.h = cv.height; c.ready = true;
+          } catch (_) { c.failed = true; }
+        };
+        im.onerror = () => { c.failed = true; };
+        im.src = href;
+      }
+      if (!c.ready) return 1;
+      const m = imgEl.getScreenCTM();
+      if (!m) return 1;
+      const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+      const x = Math.floor(p.x / (+imgEl.getAttribute('width') || 100) * c.w);
+      const y = Math.floor(p.y / (+imgEl.getAttribute('height') || 100) * c.h);
+      // 指の太さぶん、周囲も少し見る
+      let best = 0;
+      const r = Math.max(1, Math.round(c.w * 0.03));
+      for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= c.w || yy >= c.h) continue;
+        best = Math.max(best, c.data[(yy * c.w + xx) * 4 + 3]);
+      }
+      return best / 255;
+    }
+    function idOf(itemEl) {
       const idStr = itemEl.dataset.itemId;
       for (const [id, rec] of itemMap.entries()) {
         if (rec.el === itemEl || String(id) === idStr) return id;
       }
       return null;
+    }
+    // 画面上のクライアント座標から最前面のアイテムIDを判定
+    function hitTestItem(clientX, clientY) {
+      const els = document.elementsFromPoint(clientX, clientY);
+      const seen = new Set();
+      const cands = [];
+      for (const el of els) {
+        const itemEl = el.closest ? el.closest('.okt-item') : null;
+        if (!itemEl || seen.has(itemEl) || !stage.contains(itemEl)) continue;
+        seen.add(itemEl);
+        cands.push(itemEl);
+      }
+      // 前面から順に、形の上を押していればそれ
+      for (const itemEl of cands) {
+        const img = itemEl.querySelector('image');
+        if (!img || alphaAt(img, clientX, clientY) > 0.2) return idOf(itemEl);
+      }
+      // どれの形にも乗っていなければ、中心がいちばん近いもの
+      let bestEl = null, bestD = Infinity;
+      for (const itemEl of cands) {
+        const r = itemEl.getBoundingClientRect();
+        const d = Math.hypot(r.left + r.width / 2 - clientX, r.top + r.height * 0.6 - clientY);
+        if (d < bestD && d < r.width * 0.45) { bestD = d; bestEl = itemEl; }
+      }
+      return bestEl ? idOf(bestEl) : null;
     }
 
     // ポインタ状態（マルチタッチ＆マウス統一）
