@@ -1142,7 +1142,12 @@
 
     const sortedFurniture = sortFurniture(roomDef.furniture);
     const dirtMarks = buildDirtMarks(roomDef);
-    const bgMarkup = roomDef.renderBackground();
+    // 3Dで描いた部屋の絵があればそれを使う（背景1枚＋家具ごとの透明レイヤー）（Claude追記）
+    const RA = global.OKT_ROOMART;
+    const art = RA && RA.rooms && RA.rooms[roomKey] ? { base: RA.base + roomKey + '/', layers: new Set(RA.rooms[roomKey]), v: RA.v || '' } : null;
+    const artUrl = (n) => art.base + n + '.webp' + (art.v ? '?v=' + art.v : '');
+    const bgMarkup = art ? `<image href="${artUrl('bg')}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}"/>` : roomDef.renderBackground();
+    const furnMarkup = (furn) => art ? (art.layers.has(furn.id) ? `<image href="${artUrl(furn.id)}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}"/>` : '') : furn.render();
 
     // DOM 構築
     const viewport = document.createElement('div');
@@ -1175,7 +1180,7 @@
       wrap.className = 'okt-furn';
       wrap.dataset.furnId = furn.id;
       wrap.style.zIndex = String((idx + 1) * 10000);
-      wrap.innerHTML = `<svg viewBox="0 0 ${SCENE_W} ${SCENE_H}">${furn.render()}</svg>`;
+      wrap.innerHTML = `<svg viewBox="0 0 ${SCENE_W} ${SCENE_H}">${furnMarkup(furn)}</svg>`;
       stage.appendChild(wrap);
     });
 
@@ -1789,7 +1794,40 @@
     // =======================================================================
     // Canvas 出力（ビフォーアフター用）
     // =======================================================================
+    function loadImg(src) { return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+    async function renderToCanvasArt(ctx, x, y, w, h, rOpts) {
+      const items = Array.isArray(rOpts.items) ? rOpts.items : [];
+      const withDirt = Boolean(rOpts.withDirt);
+      const scale = Math.min(w / SCENE_W, h / SCENE_H), dx = x + (w - SCENE_W * scale) / 2, dy = y + (h - SCENE_H * scale) / 2;
+      const zOrdered = items.map((it, idx) => ({ it, idx, z: it.z != null ? it.z : idx })).sort((a, b) => (a.z !== b.z ? a.z - b.z : a.idx - b.idx));
+      const slots = Array.from({ length: sortedFurniture.length + 1 }, () => []);
+      for (const e of zOrdered) slots[computeItemSlot(e.it, sortedFurniture)].push(e.it);
+      const bg = await loadImg(artUrl('bg'));
+      const furnImgs = await Promise.all(sortedFurniture.map((f) => art.layers.has(f.id) ? loadImg(artUrl(f.id)) : null));
+      const itemSrc = (svg) => { const m = /href="([^"]+)"/.exec(svg || ''); return m ? m[1] : null; };
+      const itemImgs = new Map();
+      await Promise.all(items.map(async (it) => { const src = itemSrc(it.svg); if (src) itemImgs.set(it.id, await loadImg(src)); }));
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.fillStyle = '#f5ecde'; ctx.fillRect(x, y, w, h);
+      ctx.translate(dx, dy); ctx.scale(scale, scale);
+      if (bg) ctx.drawImage(bg, 0, 0, SCENE_W, SCENE_H);
+      if (withDirt) { const d = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${SCENE_W}" height="${SCENE_H}">${dirtMarks.map((m) => m.svg).join('')}</svg>`)); if (d) ctx.drawImage(d, 0, 0); }
+      for (let si = 0; si <= sortedFurniture.length; si++) {
+        for (const it of slots[si]) {
+          const im = itemImgs.get(it.id); if (!im) continue;
+          const fp = itemFootprint(it), px = (it.size != null ? it.size : 1) * ITEM_BASE_PX;
+          ctx.fillStyle = 'rgba(74,58,44,0.2)'; ctx.beginPath(); ctx.ellipse(fp.cx, fp.cy + px * 0.33, px * 0.33, px * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.translate(fp.cx, fp.cy); ctx.rotate((it.rot || 0) * Math.PI / 180);
+          if (/scale\(-1,1\)/.test(it.svg)) ctx.scale(-1, 1);
+          ctx.drawImage(im, -px / 2, -px / 2, px, px); ctx.restore();
+        }
+        if (si < sortedFurniture.length && furnImgs[si]) ctx.drawImage(furnImgs[si], 0, 0, SCENE_W, SCENE_H);
+      }
+      if (withDirt) { ctx.fillStyle = 'rgba(92,73,56,0.14)'; ctx.fillRect(0, 0, SCENE_W, SCENE_H); }
+      ctx.restore();
+    }
     function renderToCanvas(ctx, x, y, w, h, renderOpts) {
+      if (art) return renderToCanvasArt(ctx, x, y, w, h, renderOpts || {});
       const rOpts = renderOpts || {};
       const items = Array.isArray(rOpts.items) ? rOpts.items : [];
       const withDirt = Boolean(rOpts.withDirt);
