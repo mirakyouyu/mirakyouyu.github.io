@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>おうちかたづけ（試作）</title>
+<style>
+:root{--bg:#fbf4e8;--ink:#4a3a2c;--accent:#e8743b;--soft:#f3e3c8;--card:#fffaf1;--red:#e0574a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Zen Maru Gothic",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
+button{font-family:inherit;color:inherit}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen.on{display:flex}
+/* home */
+#home{overflow-y:auto;justify-content:flex-start}
+.title{margin:28px 0 4px;font-size:34px;letter-spacing:.06em;font-weight:800}
+.subtitle{font-size:14px;opacity:.7;margin-bottom:18px}
+.rooms{width:min(440px,92vw);display:flex;flex-direction:column;gap:14px;padding-bottom:40px}
+.roomcard{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 var(--ink)}
+.roomcard h3{margin:0 0 8px;font-size:19px;display:flex;align-items:center;gap:8px}
+.roomcard h3 small{font-size:13px;opacity:.65;font-weight:400}
+.stages{display:flex;gap:8px}
+.stbtn{flex:1;height:52px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-size:19px;font-weight:800;box-shadow:0 3px 0 var(--ink);position:relative}
+.stbtn.clear{background:#ffe2a8}
+.stbtn.lock{opacity:.35;box-shadow:none}
+.stbtn:active:not(.lock){transform:translateY(3px);box-shadow:none}
+.homebar{display:flex;gap:10px;margin-bottom:14px}
+.pill{border:3px solid var(--ink);border-radius:999px;background:#fff;padding:8px 16px;font-size:15px;font-weight:700;box-shadow:0 3px 0 var(--ink)}
+.pill:active{transform:translateY(3px);box-shadow:none}
+/* game */
+#game{justify-content:flex-start}
+.top{width:min(480px,100vw);display:flex;align-items:center;justify-content:space-between;padding:8px 10px 4px;height:48px}
+.top .back{width:40px;height:36px;border-radius:12px;border:3px solid var(--ink);background:#fff;font-size:18px;font-weight:800}
+.top .stname{font-size:17px;font-weight:800}
+.top .left{font-size:14px;min-width:70px;text-align:right}
+.baskets{width:min(480px,100vw);display:flex;justify-content:center;gap:10px;padding:4px 10px;height:110px;align-items:center}
+.basket{width:104px;height:102px;border-radius:16px;position:relative;transition:transform .25s}
+.basket .bin{position:absolute;inset:16px 0 0 0;background:#e9c58e;border:3px solid var(--ink);border-radius:8px 8px 18px 18px;
+ background-image:repeating-linear-gradient(90deg,transparent 0 12px,rgba(74,58,44,.13) 12px 15px)}
+.basket .lid{position:absolute;left:-4px;right:-4px;top:10px;height:14px;background:#d9a35c;border:3px solid var(--ink);border-radius:8px;transform-origin:50% 100%;transform:translateY(-34px) rotateX(70deg);opacity:0;transition:all .22s}
+.basket.closing .lid{transform:none;opacity:1}
+.basket .icon{position:absolute;left:50%;top:19px;width:44px;height:44px;transform:translateX(-50%)}
+.basket .icon.grp{display:flex;flex-wrap:wrap;width:56px;height:44px;top:19px;gap:0}
+.basket .icon.grp svg{width:28px;height:22px}
+.basket .label{position:absolute;left:0;right:0;bottom:21px;text-align:center;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.basket .dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:5px}
+.basket .dots i{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:#fff8}
+.basket .dots i.on{background:var(--accent)}
+.basket.empty{opacity:.25}
+.basket.pop{animation:pop .3s}
+.basket.arrive{animation:arrive .35s}
+@keyframes pop{50%{transform:scale(1.12)}}
+@keyframes arrive{0%{transform:translateY(-30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.basket.closing{animation:shut .45s forwards}
+@keyframes shut{60%{transform:scale(1.08)}100%{transform:scale(.0);opacity:0}}
+.queue{font-size:12px;opacity:.7;text-align:center;height:16px}
+.roomwrap{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
+.room{position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;transition:filter .6s}
+.room svg.bg,.room svg.dirt{position:absolute;inset:0;width:100%;height:100%}
+.room svg.dirt{transition:opacity .6s}
+.item{position:absolute;transition:filter .2s,transform .15s}
+.item svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(74,58,44,.35))}
+.item.blocked{filter:brightness(.6) saturate(.6)}
+.item.hint{animation:hint 1s infinite}
+@keyframes hint{50%{transform:translateY(-8px) rotate(var(--rot)) scale(1.08)}}
+.room.pull .item:not(.gone){outline:none}
+.room.pull{box-shadow:0 0 0 4px #7fc4ff}
+.trayrow{width:min(480px,100vw);padding:6px 10px 2px}
+.tray{display:flex;gap:6px;justify-content:center;background:#e2c9a3;border:3px solid var(--ink);border-radius:16px;padding:7px;transition:background .3s}
+.tray.danger{background:#f2b0a6}
+.slot{width:54px;height:54px;border-radius:12px;background:#fff6e6;border:2px dashed rgba(74,58,44,.45);position:relative}
+.slot svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.slot.bonus{background:#e3f3ff;border-color:#4b8fd1}
+.tray.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tools{width:min(480px,100vw);display:flex;gap:10px;justify-content:center;padding:8px 10px 10px}
+.tool{border:3px solid var(--ink);border-radius:14px;background:#fff;padding:8px 12px;font-size:14px;font-weight:800;box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;gap:6px}
+.tool:active{transform:translateY(3px);box-shadow:none}
+.tool.on{background:#cfe9ff}
+.adtag{font-size:10px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 5px}
+.fly{position:fixed;z-index:500;pointer-events:none}
+.fly svg{width:100%;height:100%}
+.bubble{position:fixed;z-index:400;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;font-size:15px;font-weight:700;pointer-events:none;max-width:80vw;text-align:center}
+.tip{position:fixed;z-index:450;background:var(--ink);color:#fff;border-radius:10px;padding:5px 10px;font-size:15px;font-weight:700;pointer-events:none;transform:translate(-50%,-100%)}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(40,30,20,.55);display:none;align-items:center;justify-content:center;z-index:600;padding:16px}
+.ov.on{display:flex}
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:18px;width:min(400px,94vw);max-height:92vh;overflow-y:auto;text-align:center;box-shadow:0 5px 0 var(--ink)}
+.panel h2{margin:4px 0 10px;font-size:24px}
+.panel p{font-size:16px;line-height:1.6;margin:6px 0}
+.btn{display:block;width:100%;margin:10px 0 0;padding:13px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-size:17px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
+.btn.main{background:var(--accent);color:#fff}
+.btn.blue{background:#cfe9ff}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn small{font-weight:400;font-size:12px;opacity:.8}
+.ba img{width:100%;border-radius:12px;border:2px solid var(--ink)}
+.members{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0}
+.members div{width:76px;font-size:13px;font-weight:700}
+.members svg{width:56px;height:56px}
+.adbox{background:#222;color:#fff;border-radius:18px;padding:30px 18px;width:min(360px,90vw);text-align:center}
+.adbox .cnt{font-size:44px;font-weight:800;margin:14px 0}
+.stars{font-size:30px;letter-spacing:4px;color:#f0a830;margin:4px 0}
+table.log{width:100%;border-collapse:collapse;font-size:12px}
+table.log td,table.log th{border:1px solid #ccb;padding:3px}
+.sparkle{position:fixed;z-index:520;pointer-events:none;width:10px;height:10px;border-radius:50%;background:#ffd34d}
+</style>
+</head>
+<body>
+
+<!-- ホーム -->
+<div id="home" class="screen on">
+  <div class="title" id="titleText">おうちかたづけ</div>
+  <div class="subtitle">日本のおうちを、すっきり片付けよう（試作版 v0.1-1208）</div>
+  <div class="homebar">
+    <button class="pill" id="soundBtn">音：オン</button>
+  </div>
+  <div class="rooms" id="rooms"></div>
+</div>
+
+<!-- ゲーム -->
+<div id="game" class="screen">
+  <div class="top">
+    <button class="back" id="backBtn">＜</button>
+    <div class="stname" id="stName"></div>
+    <div class="left" id="leftCount"></div>
+  </div>
+  <div class="baskets" id="baskets"></div>
+  <div class="queue" id="queueText"></div>
+  <div class="roomwrap" id="roomwrap"><div class="room" id="room"></div></div>
+  <div class="trayrow"><div class="tray" id="tray"></div></div>
+  <div class="tools">
+    <button class="tool" id="pullBtn">ひっぱり出す <span class="adtag">広告</span></button>
+    <button class="tool" id="retryBtn">やり直す</button>
+  </div>
+</div>
+
+<!-- オーバーレイ -->
+<div class="ov" id="ov"><div class="panel" id="panel"></div></div>
+<div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
+
+<script>
+"use strict";
+/* =========================================================
+   絵（SVG）
+   ========================================================= */
+const OUT = 'stroke="#4a3a2c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const svgWrap = (c, vb='0 0 100 100') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><g ${OUT}>${c}</g></svg>`;
+
+const ITEMS = {
+  // 玄関
+  kutsu:{name:'くつ',mat:'rubber',svg:`<path d="M10 66 Q11 42 28 40 L46 38 Q56 50 76 54 Q91 58 90 70 L11 72 Z" fill="#fff"/><path d="M28 40 Q34 54 46 56 L76 56" fill="none" stroke="#5b9bd5"/><path d="M8 70 L92 70 Q92 82 83 82 L15 82 Q8 82 8 70 Z" fill="#e05a47"/><path d="M36 44 l8 6 M42 41 l8 6" fill="none"/>`},
+  sandal:{name:'サンダル',mat:'rubber',svg:`<path d="M14 62 Q14 48 30 48 L78 48 Q92 50 90 64 Q88 76 74 76 L28 76 Q14 76 14 62Z" fill="#8fd0c4"/><path d="M34 48 Q38 28 54 30 Q66 32 66 48" fill="none" stroke-width="9" stroke="#4a3a2c"/><path d="M34 48 Q38 28 54 30 Q66 32 66 48" fill="none" stroke-width="4" stroke="#f6a04d"/>`},
+  nagagutsu:{name:'ながぐつ',mat:'rubber',svg:`<path d="M28 12 H58 V56 Q60 60 70 62 Q90 66 90 80 V86 H28 Z" fill="#f7c84a"/><path d="M28 12 H58 V22 H28 Z" fill="#e8a92a"/><path d="M28 80 H90" fill="none"/>`},
+  kasa:{name:'かさ',mat:'cloth',svg:`<path d="M8 50 Q50 2 92 50 Q82 43 71 50 Q60 43 50 50 Q40 43 29 50 Q18 43 8 50Z" fill="#6aa9e0"/><path d="M50 10 L50 50 M29 50 Q36 22 50 10 Q64 22 71 50" fill="none"/><path d="M50 50 L50 82 Q50 93 40 89" fill="none"/>`},
+  kagi:{name:'カギ',mat:'metal',svg:`<circle cx="28" cy="50" r="17" fill="#f0c040"/><circle cx="24" cy="50" r="5" fill="#fbf4e8"/><path d="M44 44 H88 V56 H80 V66 H72 V56 H64 V63 H56 V56 H44 Z" fill="#f0c040"/>`},
+  hako:{name:'宅配の箱',mat:'paper',svg:`<path d="M14 40 L50 26 L86 40 L50 54 Z" fill="#e8b97f"/><path d="M14 40 V76 L50 90 V54 Z" fill="#d9a46a"/><path d="M86 40 V76 L50 90 V54 Z" fill="#c98f55"/><path d="M32 33 L68 47 V60" fill="none" stroke="#f3e3c0" stroke-width="6"/><path d="M32 33 L68 47" fill="none"/>`},
+  slipper:{name:'スリッパ',mat:'cloth',svg:`<path d="M20 30 Q20 12 40 12 Q60 12 60 30 L62 78 Q62 90 40 90 Q18 90 18 78 Z" fill="#f4a7b9"/><path d="M18 36 Q40 28 62 36 L62 58 Q40 50 18 58 Z" fill="#e06f8b"/>`},
+  boushi:{name:'ぼうし',mat:'cloth',svg:`<path d="M18 62 Q18 26 50 26 Q82 26 82 62 Z" fill="#e05a47"/><path d="M50 26 V62 M34 30 Q30 46 32 62 M66 30 Q70 46 68 62" fill="none"/><path d="M66 62 Q96 62 96 72 Q80 74 50 70 Q30 68 18 62Z" fill="#c94436"/><circle cx="50" cy="25" r="4" fill="#c94436"/>`},
+  mask:{name:'マスク',mat:'cloth',svg:`<path d="M10 40 Q4 52 14 62 M90 40 Q96 52 86 62" fill="none"/><rect x="18" y="30" width="64" height="42" rx="14" fill="#fff"/><path d="M22 44 H78 M22 52 H78 M22 60 H78" fill="none" stroke="#9fb6c8"/>`},
+  // 台所
+  owan:{name:'おわん',mat:'wood',svg:`<path d="M14 44 H86 Q84 80 50 82 Q16 80 14 44Z" fill="#c2362f"/><ellipse cx="50" cy="44" rx="36" ry="9" fill="#3a1f18"/><path d="M38 82 H62 L60 90 H40 Z" fill="#c2362f"/>`},
+  hashi:{name:'おはし',mat:'wood',svg:`<path d="M18 86 L76 12 L83 17 L25 90 Z" fill="#b0703c"/><path d="M30 90 L86 22 L92 28 L37 94 Z" fill="#c98a4f"/><path d="M68 22 L75 27 M78 32 L85 37" fill="none" stroke="#e05a47" stroke-width="5"/>`},
+  mug:{name:'マグカップ',mat:'ceramic',svg:`<path d="M66 40 Q86 40 86 54 Q86 68 66 68" fill="none" stroke-width="9" stroke="#4a3a2c"/><path d="M66 40 Q86 40 86 54 Q86 68 66 68" fill="none" stroke-width="3" stroke="#fff"/><rect x="20" y="26" width="48" height="60" rx="8" fill="#fff"/><path d="M20 42 H68" fill="none" stroke="#f0a830" stroke-width="6"/>`},
+  otama:{name:'おたま',mat:'metal',svg:`<path d="M44 58 L84 10" fill="none" stroke-width="10" stroke="#4a3a2c"/><path d="M44 58 L84 10" fill="none" stroke-width="4" stroke="#cfd6dc"/><path d="M14 62 Q14 86 36 86 Q58 86 58 62 Z" fill="#cfd6dc"/><ellipse cx="36" cy="62" rx="22" ry="6" fill="#aab4bc"/>`},
+  shoyu:{name:'しょうゆ',mat:'plastic',svg:`<rect x="40" y="8" width="20" height="12" rx="3" fill="#e05a47"/><path d="M40 20 H60 L64 34 Q72 40 72 50 V86 Q72 92 66 92 H34 Q28 92 28 86 V50 Q28 40 36 34 Z" fill="#6b3a22"/><rect x="33" y="52" width="34" height="24" rx="3" fill="#fff"/><path d="M42 60 H58 M42 68 H54" fill="none" stroke="#e05a47"/>`},
+  tupper:{name:'タッパー',mat:'plastic',svg:`<rect x="16" y="46" width="68" height="36" rx="7" fill="#d6eef8"/><rect x="11" y="34" width="78" height="14" rx="6" fill="#4fa3d1"/><path d="M26 58 Q40 66 52 58 Q62 52 74 60" fill="none" stroke="#9cc9de"/>`},
+  fukin:{name:'ふきん',mat:'cloth',svg:`<path d="M16 30 L64 16 L84 62 L36 80 Z" fill="#fff"/><path d="M28 27 L48 76 M40 23 L60 72 M52 19 L72 67 M22 44 L72 30 M28 58 L78 44" fill="none" stroke="#7bb3dd" stroke-width="3"/>`},
+  sara:{name:'おさら',mat:'ceramic',svg:`<ellipse cx="50" cy="56" rx="42" ry="20" fill="#fff"/><ellipse cx="50" cy="54" rx="27" ry="11" fill="#eef3f6"/><ellipse cx="50" cy="56" rx="36" ry="16" fill="none" stroke="#5b9bd5" stroke-width="3"/>`},
+  yunomi:{name:'湯のみ',mat:'ceramic',svg:`<path d="M27 22 H73 L68 82 Q67 88 61 88 H39 Q33 88 32 82 Z" fill="#7aa874"/><ellipse cx="50" cy="22" rx="23" ry="6" fill="#5c8a57"/><circle cx="45" cy="50" r="4" fill="#e9f2e2"/><circle cx="58" cy="62" r="4" fill="#e9f2e2"/><circle cx="44" cy="72" r="3" fill="#e9f2e2"/>`},
+  frypan:{name:'フライパン',mat:'metal',svg:`<path d="M62 48 L94 34 L97 42 L66 58 Z" fill="#8a5a36"/><circle cx="38" cy="56" r="30" fill="#3d3d44"/><circle cx="38" cy="56" r="22" fill="#5a5a64"/>`},
+  // 子ども部屋
+  randoseru:{name:'ランドセル',mat:'leather',svg:`<rect x="18" y="18" width="64" height="70" rx="16" fill="#d8333a"/><path d="M18 34 Q18 18 34 18 H66 Q82 18 82 34 V58 Q50 66 18 58 Z" fill="#ee5a5f"/><rect x="44" y="52" width="12" height="14" rx="3" fill="#f0c040"/><path d="M34 10 Q50 2 66 10" fill="none" stroke-width="6"/>`},
+  enpitsu:{name:'えんぴつ',mat:'wood',svg:`<path d="M18 74 L66 26 L80 40 L32 88 Z" fill="#f7c84a"/><path d="M18 74 L32 88 L10 96 Z" fill="#f2d7a8"/><path d="M14 92 L10 96 L12 90Z" fill="#4a3a2c"/><path d="M66 26 L74 18 Q80 14 86 20 Q92 26 88 32 L80 40 Z" fill="#f4a7b9"/><path d="M25 81 L73 33" fill="none" stroke="#e8a92a"/>`},
+  note:{name:'ノート',mat:'paper',svg:`<rect x="20" y="10" width="60" height="80" rx="5" fill="#7ec1e6"/><rect x="30" y="24" width="40" height="24" rx="3" fill="#fff"/><path d="M36 32 H64 M36 40 H56" fill="none" stroke="#7ec1e6"/><path d="M20 10 V90" fill="none" stroke-width="8" stroke="#4a3a2c"/>`},
+  keshigomu:{name:'けしゴム',mat:'rubber',svg:`<rect x="14" y="34" width="72" height="34" rx="6" fill="#fff"/><path d="M38 34 H76 V68 H38 Z" fill="#4f7fd1"/><path d="M46 46 H68 M46 56 H62" fill="none" stroke="#fff"/>`},
+  kendama:{name:'けん玉',mat:'wood',svg:`<circle cx="62" cy="26" r="16" fill="#e05a47"/><circle cx="56" cy="20" r="4" fill="#fff" stroke="none"/><path d="M26 50 H66 V58 H26 Z" fill="#d9a46a"/><path d="M40 58 H52 V92 H40 Z" fill="#d9a46a"/><path d="M46 50 V36" fill="none" stroke-width="6"/><path d="M50 40 Q30 40 34 26" fill="none" stroke-width="2"/>`},
+  kuma:{name:'くまのぬいぐるみ',mat:'cloth',svg:`<circle cx="24" cy="24" r="12" fill="#c98f55"/><circle cx="76" cy="24" r="12" fill="#c98f55"/><circle cx="50" cy="52" r="34" fill="#c98f55"/><ellipse cx="50" cy="64" rx="15" ry="11" fill="#f2d7a8"/><circle cx="38" cy="46" r="4" fill="#4a3a2c"/><circle cx="62" cy="46" r="4" fill="#4a3a2c"/><circle cx="50" cy="60" r="4" fill="#4a3a2c"/>`},
+  kutsushita:{name:'くつした',mat:'cloth',svg:`<path d="M36 8 H64 V52 L80 64 Q92 74 82 86 Q74 94 62 86 L36 66 Z" fill="#fff"/><path d="M36 8 H64 V20 H36 Z" fill="#e05a47"/><path d="M36 30 H64 M36 40 H64" fill="none" stroke="#e05a47" stroke-width="4"/><path d="M70 78 Q76 70 84 74" fill="none"/>`},
+  ball:{name:'ボール',mat:'rubber',svg:`<circle cx="50" cy="50" r="38" fill="#f7c84a"/><path d="M12 50 Q50 30 88 50" fill="none" stroke="#e05a47" stroke-width="7"/><path d="M14 64 Q50 46 86 64" fill="none" stroke="#5b9bd5" stroke-width="6"/><circle cx="50" cy="50" r="38" fill="none"/>`},
+  crayon:{name:'クレヨン',mat:'paper',svg:`<path d="M24 80 L66 26 L78 36 L36 90 Z" fill="#9b6fd1"/><path d="M66 26 L76 12 L86 22 L78 36 Z" fill="#b88ee6"/><path d="M34 70 L72 34 M28 78 L32 82" fill="none" stroke="#fff" stroke-width="3"/>`},
+  ehon:{name:'えほん',mat:'paper',svg:`<rect x="18" y="14" width="62" height="74" rx="5" fill="#8fd0c4"/><path d="M18 14 V88" fill="none" stroke-width="8"/><path d="M50 32 L55 44 L68 45 L58 53 L61 66 L50 59 L39 66 L42 53 L32 45 L45 44 Z" fill="#f7c84a"/>`},
+};
+for (const k in ITEMS) ITEMS[k].full = svgWrap(ITEMS[k].svg);
+
+const ROOMS = [
+  {key:'genkan', name:'玄関', sub:'くつがいっぱい',
+   items:['kutsu','sandal','nagagutsu','kasa','kagi','hako','slipper','boushi','mask'],
+   group:{key:'hakimono',name:'はきもの',members:['kutsu','sandal','nagagutsu','slipper']}},
+  {key:'daidokoro', name:'台所', sub:'ごはんのあと',
+   items:['owan','hashi','mug','otama','shoyu','tupper','fukin','sara','yunomi','frypan'],
+   group:{key:'shokki',name:'食器',members:['owan','sara','yunomi','mug']}},
+  {key:'kodomo', name:'子ども部屋', sub:'あそんだあと',
+   items:['randoseru','enpitsu','note','keshigomu','kendama','kuma','kutsushita','ball','crayon','ehon'],
+   group:{key:'bunbougu',name:'文房具',members:['enpitsu','note','keshigomu','crayon']}},
+];
+
+/* 部屋の背景(360x440) */
+const RW = 360, RH = 440;
+function roomBg(r){
+  if (r===0) return `<svg class="bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" preserveAspectRatio="none">
+    <rect width="360" height="90" fill="#f3e6cf"/><rect x="130" y="0" width="100" height="88" fill="#a8774d" stroke="#4a3a2c" stroke-width="4"/>
+    <circle cx="214" cy="50" r="5" fill="#f0c040" stroke="#4a3a2c" stroke-width="3"/>
+    <rect x="0" y="88" width="360" height="352" fill="#cfc9bf"/>
+    ${Array.from({length:8},(_,i)=>`<path d="M0 ${88+i*46} H360" stroke="#b8b1a5" stroke-width="2"/>`).join('')}
+    ${Array.from({length:8},(_,i)=>`<path d="M${i*52+(i%2)*10} 88 V440" stroke="#b8b1a5" stroke-width="2"/>`).join('')}
+    <rect x="0" y="414" width="360" height="26" fill="#c98f55" stroke="#4a3a2c" stroke-width="4"/>
+    <rect x="290" y="6" width="62" height="80" fill="#d9a46a" stroke="#4a3a2c" stroke-width="4"/><path d="M290 34 H352 M290 60 H352" stroke="#4a3a2c" stroke-width="3"/>
+  </svg>`;
+  if (r===1) return `<svg class="bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" preserveAspectRatio="none">
+    <rect width="360" height="90" fill="#eef4f2"/>
+    ${Array.from({length:12},(_,i)=>`<path d="M${i*30} 0 V90" stroke="#d3e2de" stroke-width="2"/>`).join('')}
+    <path d="M0 30 H360 M0 60 H360" stroke="#d3e2de" stroke-width="2"/>
+    <rect x="0" y="70" width="360" height="22" fill="#b98a5b" stroke="#4a3a2c" stroke-width="4"/>
+    <rect x="30" y="20" width="70" height="44" fill="#cfe9ff" stroke="#4a3a2c" stroke-width="4"/>
+    <rect x="0" y="92" width="360" height="348" fill="#e5c08f"/>
+    ${Array.from({length:9},(_,i)=>`<path d="M0 ${92+i*40} H360" stroke="#d1a978" stroke-width="2"/>`).join('')}
+  </svg>`;
+  return `<svg class="bg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" preserveAspectRatio="none">
+    <rect width="360" height="92" fill="#dbeefb"/><rect x="240" y="10" width="90" height="66" fill="#fff" stroke="#4a3a2c" stroke-width="4"/>
+    <path d="M285 10 V76 M240 43 H330" stroke="#4a3a2c" stroke-width="3"/>
+    <rect x="16" y="20" width="40" height="40" rx="6" fill="#f7c84a" stroke="#4a3a2c" stroke-width="3"/>
+    <rect x="0" y="90" width="360" height="350" fill="#f0d5a8"/>
+    ${Array.from({length:6},(_,i)=>`<path d="M${i*64} 90 V440" stroke="#e0c08f" stroke-width="2"/>`).join('')}
+    <ellipse cx="180" cy="270" rx="150" ry="120" fill="#bfe0c9" stroke="#4a3a2c" stroke-width="3" opacity=".8"/>
+  </svg>`;
+}
+function dirtSvg(r){
+  // シードで決まった汚れ
+  const rnd = mulberry32(777 + r);
+  let s = '';
+  for (let i=0;i<14;i++){
+    const x = 20+rnd()*320, y = 100+rnd()*320, rx = 10+rnd()*26, ry = 6+rnd()*14;
+    s += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${rx.toFixed(0)}" ry="${ry.toFixed(0)}" fill="#7a5a3a" opacity="${(0.18+rnd()*0.2).toFixed(2)}"/>`;
+  }
+  for (let i=0;i<10;i++){
+    const x = 20+rnd()*320, y = 100+rnd()*320;
+    s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(2+rnd()*3).toFixed(1)}" fill="#6a5040" opacity=".5"/>`;
+  }
+  return `<svg class="dirt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" preserveAspectRatio="none">${s}</svg>`;
+}
+
+/* =========================================================
+   ENGINE START（ステージ生成・ルール・解けるかの確認）
+   ========================================================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,rnd){for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+
+const NEED = 3;
+function stageParams(r,s){
+  const band = [[.85,1],[.65,1],[.38,.68],[.24,.5],[.1,.38]][s].map((v,i)=> i===0 ? Math.max(0.15, v-0.05*r) : v);
+  return {
+    baskets: [3,5,7,9,11][s] + r,
+    types: Math.min([3,4,5,6,6][s] + (r>0?1:0), 6),
+    active: s<2 ? 2 : 3,
+    layers: [2,2,3,3,4][s],
+    groups: s===4 ? 2 : 0,
+    band,
+  };
+}
+
+function buildSpecs(room,P,rnd){
+  const specs = [];
+  let pool = room.items.slice();
+  if (P.groups){
+    pool = pool.filter(k=>!room.group.members.includes(k));
+    for (let g=0; g<P.groups; g++) specs.push({kind:'group', key:room.group.key, name:room.group.name, members:room.group.members.slice()});
+  }
+  const types = shuffle(pool.slice(),rnd).slice(0, Math.min(P.types, pool.length));
+  const nType = P.baskets - specs.length;
+  for (let i=0;i<nType;i++){ const t = types[i % types.length]; specs.push({kind:'type', key:t, name:ITEMS_NAME(t), members:[t]}); }
+  shuffle(specs,rnd);
+  // 同じ種類のカゴが連続しすぎないようにする（並べ替えのみ）
+  return specs;
+}
+function ITEMS_NAME(t){ return (typeof ITEMS!=='undefined' && ITEMS[t]) ? ITEMS[t].name : t; }
+
+function placeItems(n, layers, rnd){
+  const X0=44, X1=316, Y0=128, Y1=392;
+  const w = [], tot = [0,0,[1],[0.55,0.45],[0.42,0.33,0.25],[0.34,0.27,0.22,0.17]][layers+1] || [1];
+  const counts = tot.map(f=>Math.round(f*n)); let diff = n - counts.reduce((a,b)=>a+b,0); counts[0]+=diff;
+  const pts = [];
+  for (let L=0; L<layers; L++){
+    for (let c=0; c<counts[L]; c++){
+      let best=null, bestScore=-1;
+      for (let t=0;t<40;t++){
+        let x,y;
+        if (L===0 || pts.length===0){ x = X0+rnd()*(X1-X0); y = Y0+rnd()*(Y1-Y0); }
+        else {
+          const base = pts[Math.floor(rnd()*pts.length)];
+          const ang = rnd()*Math.PI*2, d = 20+rnd()*30;
+          x = Math.min(X1,Math.max(X0, base.x+Math.cos(ang)*d)); y = Math.min(Y1,Math.max(Y0, base.y+Math.sin(ang)*d));
+        }
+        // 同じ層とは離す・上の層は最低限離す（完全に隠れないように）
+        let minSame=1e9, minAll=1e9;
+        for (const p of pts){ const dd=Math.hypot(p.x-x,p.y-y); if(p.layer===L) minSame=Math.min(minSame,dd); minAll=Math.min(minAll,dd); }
+        const score = Math.min(minSame/ (L===0?58:46), 1) + Math.min(minAll/18,1)*0.5 + rnd()*0.05;
+        if (score>bestScore){bestScore=score;best={x,y};}
+      }
+      pts.push({x:best.x, y:best.y, layer:L, size: 62+rnd()*14, rot: (rnd()*36-18)});
+    }
+  }
+  pts.forEach((p,i)=>p.z = p.layer*1000 + i);
+  return pts;
+}
+
+function computeBlockers(items){
+  return items.map((a,i)=> items.map((b,j)=>{
+    if (j===i || b.z<=a.z) return -1;
+    const ra=a.size*0.42, rb=b.size*0.42;
+    return Math.hypot(a.x-b.x,a.y-b.y) < (ra+rb)*0.82 ? j : -1;
+  }).filter(j=>j>=0));
+}
+
+function newState(level){
+  const st = {gone:new Uint8Array(level.items.length), tray:[], active:[], next:0, cap:level.trayCap};
+  for (let k=0;k<level.activeCount;k++){ st.active.push(st.next<level.specs.length ? {spec:st.next++, got:0} : null); }
+  return st;
+}
+function cloneState(st){ return {gone:st.gone.slice(), tray:st.tray.slice(), active:st.active.map(a=>a?{spec:a.spec,got:a.got}:null), next:st.next, cap:st.cap}; }
+function tappable(level,st,i){ if(st.gone[i]) return false; const b=level.blockers[i]; for(let q=0;q<b.length;q++) if(!st.gone[b[q]]) return false; return true; }
+function slotFor(level,st,type){
+  for (let k=0;k<st.active.length;k++){ const a=st.active[k]; if(a && a.got<NEED && level.specs[a.spec].members.includes(type)) return k; }
+  return -1;
+}
+function fillSlot(level,st,k,ev){
+  const a = st.active[k]; a.got++;
+  if (a.got>=NEED){
+    const nxt = st.next<level.specs.length ? st.next++ : -1;
+    st.active[k] = nxt>=0 ? {spec:nxt, got:0} : null;
+    ev.push({t:'complete', k, spec:nxt});
+    // 仮置きから自動で移す
+    let moved = true;
+    while (moved){
+      moved = false;
+      for (let idx=0; idx<st.tray.length; idx++){
+        const it = st.tray[idx]; const k2 = slotFor(level,st,level.items[it].type);
+        if (k2>=0){ st.tray.splice(idx,1); ev.push({t:'trayToBasket', i:it, from:idx, k:k2}); fillSlot(level,st,k2,ev); moved=true; break; }
+      }
+    }
+  }
+}
+/* 物をタップ。戻り値：イベント配列 / null（仮置きがいっぱいで置けない） */
+function doTap(level,st,i){
+  const type = level.items[i].type;
+  const k = slotFor(level,st,type);
+  const ev = [];
+  if (k>=0){ st.gone[i]=1; ev.push({t:'toBasket', i, k}); fillSlot(level,st,k,ev); return ev; }
+  if (st.tray.length < st.cap){ st.gone[i]=1; ev.push({t:'toTray', i, slot:st.tray.length}); st.tray.push(i); return ev; }
+  return null;
+}
+function isWin(level,st){ return st.next>=level.specs.length && st.active.every(a=>a===null); }
+function isStuck(level,st){
+  if (st.tray.length < st.cap) return false;
+  for (let i=0;i<level.items.length;i++) if (tappable(level,st,i) && slotFor(level,st,level.items[i].type)>=0) return false;
+  return true;
+}
+
+/* 解けるかの確認（見つかれば必ず解ける） */
+function solve(level, limit=20000){
+  const memo = new Set(); let nodes = 0;
+  function key(st){ return st.gone.join('')+'|'+st.tray.map(i=>level.items[i].type).sort().join(',')+'|'+st.active.map(a=>a?a.spec+':'+a.got:'x').join(',')+'|'+st.next; }
+  function dfs(st){
+    if (++nodes > limit) return false;
+    // カゴに直接入る物は先に入れる
+    let progress = true;
+    while (progress){
+      progress = false;
+      for (let i=0;i<level.items.length;i++){
+        if (tappable(level,st,i) && slotFor(level,st,level.items[i].type)>=0){ doTap(level,st,i); progress=true; break; }
+      }
+    }
+    if (isWin(level,st)) return true;
+    if (st.tray.length >= st.cap) return false;
+    const kk = key(st); if (memo.has(kk)) return false; memo.add(kk);
+    const cands = [];
+    for (let i=0;i<level.items.length;i++) if (tappable(level,st,i)) cands.push(i);
+    // 下にたくさん物を隠している物から試す
+    const unlockCount = i => level.items.reduce((c,_,j)=> c + (!st.gone[j] && level.blockers[j].includes(i) ? 1:0), 0);
+    cands.sort((a,b)=>unlockCount(b)-unlockCount(a));
+    for (const i of cands){
+      const st2 = cloneState(st);
+      if (!doTap(level,st2,i)) continue;
+      if (dfs(st2)) return true;
+    }
+    return false;
+  }
+  const ok = dfs(newState(level));
+  return {ok, nodes};
+}
+
+/* ふつうの人っぽく遊ぶシミュレーション（難しさの目安） */
+function simRate(level, runs, rnd){
+  let win = 0;
+  for (let r=0;r<runs;r++){
+    const st = newState(level);
+    let guard = 0;
+    while (!isWin(level,st) && guard++<500){
+      const tap = [], direct = [];
+      for (let i=0;i<level.items.length;i++) if (tappable(level,st,i)){ tap.push(i); if (slotFor(level,st,level.items[i].type)>=0) direct.push(i); }
+      let pick;
+      if (direct.length && (rnd()<0.85 || st.tray.length>=st.cap)) pick = direct[Math.floor(rnd()*direct.length)];
+      else if (st.tray.length < st.cap && tap.length) {
+        // 仮置きにある物と同じ種類を少し優先
+        const trayTypes = new Set(st.tray.map(i=>level.items[i].type));
+        const pref = tap.filter(i=>trayTypes.has(level.items[i].type));
+        pick = (pref.length && rnd()<0.5) ? pref[Math.floor(rnd()*pref.length)] : tap[Math.floor(rnd()*tap.length)];
+      }
+      else break;
+      doTap(level,st,pick);
+    }
+    if (isWin(level,st)) win++;
+  }
+  return win/runs;
+}
+
+function genLevel(roomIdx, s, variant){
+  const room = ROOMS[roomIdx], P = stageParams(roomIdx,s);
+  let best=null, bestDist=1e9;
+  for (let attempt=0; attempt<150; attempt++){
+    const rnd = mulberry32((roomIdx+1)*100003 + (s+1)*7919 + variant*104729 + attempt*31337);
+    const specs = buildSpecs(room,P,rnd);
+    const types = [];
+    for (const sp of specs){ for (let q=0;q<NEED;q++) types.push(sp.kind==='type' ? sp.key : sp.members[Math.floor(rnd()*sp.members.length)]); }
+    shuffle(types,rnd);
+    const pts = placeItems(types.length, P.layers, rnd);
+    const items = pts.map((p,i)=>({...p, type:types[i], id:i}));
+    const level = {room:roomIdx, stage:s, variant, items, specs, activeCount:P.active, trayCap:5};
+    level.blockers = computeBlockers(items);
+    // 最初にカゴへ入れられる物があること
+    const st0 = newState(level);
+    if (!items.some((_,i)=>tappable(level,st0,i) && slotFor(level,st0,items[i].type)>=0)) continue;
+    const sol = solve(level);
+    if (!sol.ok) continue;
+    const rate = simRate(level, 40, rnd);
+    level.simRate = rate;
+    const d = rate < P.band[0] ? P.band[0]-rate : rate > P.band[1] ? rate-P.band[1] : 0;
+    if (d===0){ level.attempt=attempt; return level; }
+    if (d<bestDist){ bestDist=d; best=level; best.attempt=attempt; }
+  }
+  return best;
+}
+/* ENGINE END */
+
+/* =========================================================
+   音（WebAudioで合成）
+   ========================================================= */
+let AC = null, soundOn = localStorage.getItem('okt-sound') !== '0';
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(freq, dur, type='sine', vol=0.25, when=0, slideTo=null){
+  const a = ac(); if(!a||!soundOn) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.02);
+}
+let noiseBuf = null;
+function noise(dur, filterType, freq, q=1, vol=0.3, when=0){
+  const a = ac(); if(!a||!soundOn) return;
+  if (!noiseBuf){ noiseBuf = a.createBuffer(1, a.sampleRate*1, a.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const t = a.currentTime+when, src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = noiseBuf; f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f).connect(g).connect(a.destination); src.start(t); src.stop(t+dur+0.02);
+}
+const SFX = {
+  ceramic(){ tone(2300,0.12,'sine',0.18); tone(3100,0.09,'sine',0.1,0.005); tone(2600,0.1,'sine',0.12,0.06); },
+  cloth(){ noise(0.16,'lowpass',900,0.7,0.35); },
+  paper(){ noise(0.07,'bandpass',3200,1.5,0.35); noise(0.06,'bandpass',2400,1.5,0.25,0.05); },
+  plastic(){ tone(520,0.07,'triangle',0.3,0,300); noise(0.03,'highpass',2000,1,0.15); },
+  metal(){ tone(1250,0.5,'sine',0.14); tone(2920,0.35,'sine',0.07); tone(4150,0.25,'sine',0.04); },
+  wood(){ tone(330,0.09,'sine',0.35,0,260); tone(660,0.05,'triangle',0.12); },
+  rubber(){ tone(200,0.12,'sine',0.4,0,95); },
+  leather(){ tone(140,0.12,'sine',0.4,0,80); noise(0.06,'lowpass',600,1,0.2); },
+  tray(){ tone(420,0.06,'triangle',0.15); },
+  lid(combo){ noise(0.08,'lowpass',500,1,0.4); tone(160,0.1,'sine',0.4,0,90);
+    const base = [523,587,659,698,784,880,988,1047][Math.min(combo,7)];
+    tone(base,0.14,'triangle',0.22,0.08); tone(base*1.25,0.14,'triangle',0.18,0.14); tone(base*1.5,0.22,'triangle',0.16,0.2); },
+  warn(){ tone(300,0.1,'square',0.12); tone(250,0.14,'square',0.12,0.1); },
+  fail(){ tone(440,0.2,'triangle',0.25); tone(370,0.2,'triangle',0.25,0.18); tone(294,0.4,'triangle',0.25,0.36); },
+  clear(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.25,'triangle',0.22,i*0.09)); tone(1568,0.5,'sine',0.12,0.5); },
+  tick(){ tone(880,0.04,'sine',0.08); },
+};
+function buzz(ms){ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+
+/* =========================================================
+   保存データ・記録
+   ========================================================= */
+const PROG_KEY='okt-progress', LOG_KEY='okt-log';
+let prog = JSON.parse(localStorage.getItem(PROG_KEY)||'{}');
+prog.cleared = prog.cleared||{}; prog.best = prog.best||{}; prog.clears = prog.clears||0; prog.unlockAll = !!prog.unlockAll;
+function saveProg(){ localStorage.setItem(PROG_KEY, JSON.stringify(prog)); }
+function addLog(e){ const L = JSON.parse(localStorage.getItem(LOG_KEY)||'[]'); L.push(e); localStorage.setItem(LOG_KEY, JSON.stringify(L.slice(-500))); }
+function isUnlocked(r,s){
+  if (prog.unlockAll) return true;
+  if (r===0 && s===0) return true;
+  if (s>0) return !!prog.cleared[r+'-'+(s-1)];
+  return !!prog.cleared[(r-1)+'-4'];
+}
+
+/* =========================================================
+   画面
+   ========================================================= */
+const $ = id => document.getElementById(id);
+function show(id){ document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on', e.id===id)); }
+
+function renderHome(){
+  const wrap = $('rooms'); wrap.innerHTML='';
+  ROOMS.forEach((room,r)=>{
+    const card = document.createElement('div'); card.className='roomcard';
+    card.innerHTML = `<h3>${room.name} <small>${room.sub}</small></h3><div class="stages"></div>`;
+    const sts = card.querySelector('.stages');
+    for (let s=0;s<5;s++){
+      const b = document.createElement('button'); b.className='stbtn';
+      const cl = prog.cleared[r+'-'+s], un = isUnlocked(r,s);
+      if (cl) b.classList.add('clear'); if (!un) b.classList.add('lock');
+      b.textContent = un ? (s+1) : '🔒';
+      b.onclick = ()=>{ if (un){ ac(); startStage(r,s,0); } };
+      sts.appendChild(b);
+    }
+    wrap.appendChild(card);
+  });
+  $('soundBtn').textContent = '音：' + (soundOn?'オン':'オフ');
+}
+$('soundBtn').onclick = ()=>{ soundOn=!soundOn; localStorage.setItem('okt-sound', soundOn?'1':'0'); renderHome(); };
+
+/* --- ゲーム状態 --- */
+let G = null; // {level, st, view, ...}
+
+function startStage(r,s,variant){
+  const t0 = performance.now();
+  const level = genLevel(r,s,variant);
+  const genMs = Math.round(performance.now()-t0);
+  G = {level, st:newState(level), r, s, variant, startAt:Date.now(), fails:0, retries:(G&&G.r===r&&G.s===s)?G.retries:0,
+       rewards:0, pulls:0, bonusUsed:false, pullMode:false, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs, tutorial:(r===0&&s===0)};
+  G.view = {active:G.st.active.map(a=>a?{spec:a.spec,got:0}:null), tray:[]};
+  show('game');
+  $('stName').textContent = `${ROOMS[r].name} ${s+1}`;
+  renderBaskets(true); renderTray(); $('queueText').textContent=' ';
+  buildRoom(); updateBlocked(); updateLeft();
+  if (G.tutorial) setTimeout(showTutorial, 400);
+}
+
+let scale = 1;
+function buildRoom(){
+  const wrap = $('roomwrap'), room = $('room');
+  const availW = Math.min(window.innerWidth, 480) - 16, availH = wrap.clientHeight - 6;
+  scale = Math.min(availW/RW, availH/RH);
+  room.style.width = (RW*scale)+'px'; room.style.height = (RH*scale)+'px';
+  room.innerHTML = roomBg(G.r) + dirtSvg(G.r);
+  room.style.filter = 'brightness(.88) saturate(.85)';
+  G.els = [];
+  G.level.items.forEach((it,i)=>{
+    const d = document.createElement('div'); d.className='item';
+    const sz = it.size*scale;
+    d.style.width = sz+'px'; d.style.height = sz+'px';
+    d.style.left = (it.x*scale - sz/2)+'px'; d.style.top = (it.y*scale - sz/2)+'px';
+    d.style.zIndex = 10 + it.z; d.style.setProperty('--rot', it.rot+'deg'); d.style.transform = `rotate(${it.rot}deg)`;
+    d.innerHTML = ITEMS[it.type].full;
+    attachPress(d, ()=>onItemTap(i), ()=>showTip(d, ITEMS[it.type].name));
+    room.appendChild(d); G.els[i]=d;
+  });
+}
+
+function attachPress(el, onTap, onLong){
+  let timer=null, longed=false, sx=0, sy=0;
+  el.addEventListener('pointerdown', e=>{ e.preventDefault(); ac(); longed=false; sx=e.clientX; sy=e.clientY;
+    timer = setTimeout(()=>{ longed=true; onLong&&onLong(); }, 420); });
+  el.addEventListener('pointermove', e=>{ if (timer && Math.hypot(e.clientX-sx,e.clientY-sy)>14){ clearTimeout(timer); timer=null; } });
+  const up = e=>{ if(timer){ clearTimeout(timer); timer=null; if(!longed) onTap(); } hideTip(); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', ()=>{ clearTimeout(timer); timer=null; hideTip(); });
+  el.addEventListener('contextmenu', e=>e.preventDefault());
+}
+let tipEl=null;
+function showTip(el, text){
+  hideTip(); const r = el.getBoundingClientRect();
+  tipEl = document.createElement('div'); tipEl.className='tip'; tipEl.textContent=text;
+  tipEl.style.left = (r.left+r.width/2)+'px'; tipEl.style.top = (r.top-6)+'px'; document.body.appendChild(tipEl);
+  SFX.tick();
+}
+function hideTip(){ if(tipEl){ tipEl.remove(); tipEl=null; } }
+
+function updateBlocked(){
+  const L = G.level, st = G.st;
+  L.items.forEach((it,i)=>{ const el=G.els[i]; if(!el||st.gone[i]) return; el.classList.toggle('blocked', !tappable(L,st,i)); });
+}
+function updateLeft(){
+  const left = G.st.gone.reduce((a,g)=>a+(g?0:1),0);
+  $('leftCount').textContent = `のこり ${left}`;
+  const remainBaskets = G.level.specs.length - G.st.next;
+  $('queueText').textContent = remainBaskets>0 ? `つぎのカゴ あと${remainBaskets}こ` : 'これが最後のカゴ';
+  // 片付くほど部屋が明るく・汚れが消える
+  const total = G.level.items.length, p = 1 - left/total;
+  const room = $('room'); room.style.filter = `brightness(${0.88+0.14*p}) saturate(${0.85+0.2*p})`;
+  const dirt = room.querySelector('svg.dirt'); if (dirt) dirt.style.opacity = (1-p).toFixed(2);
+}
+
+function basketHTML(spec){
+  let icon;
+  if (spec.kind==='type') icon = `<div class="icon">${ITEMS[spec.key].full}</div>`;
+  else icon = `<div class="icon grp">${spec.members.map(m=>ITEMS[m].full).join('')}</div>`;
+  return `<div class="bin"></div><div class="lid"></div>${icon}<div class="label">${spec.name}</div><div class="dots">${'<i></i>'.repeat(NEED)}</div>`;
+}
+function renderBaskets(initial){
+  const wrap = $('baskets'); wrap.innerHTML='';
+  G.basketEls = [];
+  G.view.active.forEach((a,k)=>{
+    const b = document.createElement('div'); b.className='basket';
+    if (!a){ b.classList.add('empty'); b.innerHTML='<div class="bin"></div>'; }
+    else { b.innerHTML = basketHTML(G.level.specs[a.spec]); setDots(b, a.got); }
+    attachPress(b, ()=>{ if(a) showMembers(G.level.specs[G.view.active[k]?.spec ?? a.spec]); }, ()=>{ if(G.view.active[k]) showMembers(G.level.specs[G.view.active[k].spec]); });
+    wrap.appendChild(b); G.basketEls[k]=b;
+  });
+}
+function setDots(b, got){ b.querySelectorAll('.dots i').forEach((d,q)=>d.classList.toggle('on', q<got)); }
+function replaceBasket(k){
+  const a = G.view.active[k], b = G.basketEls[k];
+  b.className='basket';
+  if (!a){ b.classList.add('empty'); b.innerHTML='<div class="bin"></div>'; return; }
+  b.innerHTML = basketHTML(G.level.specs[a.spec]); setDots(b,a.got);
+  void b.offsetWidth; b.classList.add('arrive');
+}
+function renderTray(){
+  const tray = $('tray'); tray.innerHTML='';
+  G.slotEls=[];
+  for (let q=0;q<G.st.cap;q++){
+    const s = document.createElement('div'); s.className='slot'+(q>=5?' bonus':'');
+    const it = G.view.tray[q];
+    if (it!==undefined) s.innerHTML = ITEMS[G.level.items[it].type].full;
+    tray.appendChild(s); G.slotEls[q]=s;
+  }
+  tray.classList.toggle('danger', G.view.tray.length >= G.st.cap-1);
+}
+
+/* 飛ぶアニメ */
+function flyFrom(svgHTML, fromRect, toEl, rot=0){
+  const to = toEl.getBoundingClientRect();
+  const f = document.createElement('div'); f.className='fly'; f.innerHTML=svgHTML;
+  f.style.left=fromRect.left+'px'; f.style.top=fromRect.top+'px'; f.style.width=fromRect.width+'px'; f.style.height=fromRect.height+'px';
+  document.body.appendChild(f);
+  const dx = to.left+to.width/2 - (fromRect.left+fromRect.width/2), dy = to.top+to.height/2 - (fromRect.top+fromRect.height/2);
+  const sc = Math.min(to.width, to.height)*0.62 / fromRect.width;
+  const anim = f.animate([
+    {transform:`translate(0,0) rotate(${rot}deg) scale(1)`},
+    {transform:`translate(${dx*0.5}px,${dy*0.5-70}px) rotate(${rot/2}deg) scale(1.12)`, offset:0.45},
+    {transform:`translate(${dx}px,${dy}px) rotate(0deg) scale(${sc})`}
+  ], {duration:300, easing:'cubic-bezier(.4,.1,.6,1)'});
+  return anim.finished.then(()=>f.remove());
+}
+function sparkles(el, n=10){
+  const r = el.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2;
+  for (let q=0;q<n;q++){
+    const s=document.createElement('div'); s.className='sparkle'; s.style.left=cx+'px'; s.style.top=cy+'px';
+    s.style.background = ['#ffd34d','#ff9a5c','#8fd0c4','#fff'][q%4];
+    document.body.appendChild(s);
+    const a=Math.random()*Math.PI*2, d=40+Math.random()*50;
+    s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d-5}px,${Math.sin(a)*d-5}px) scale(.3)`,opacity:0}],{duration:520,easing:'ease-out'}).finished.then(()=>s.remove());
+  }
+}
+
+/* タップ処理 */
+function onItemTap(i){
+  if (!G || G.ended) return;
+  const L=G.level, st=G.st;
+  if (st.gone[i]) return;
+  const canTap = tappable(L,st,i);
+  if (!canTap && !G.pullMode){ const el=G.els[i]; el.animate([{transform:`rotate(${L.items[i].rot}deg) translateX(-4px)`},{transform:`rotate(${L.items[i].rot}deg) translateX(4px)`},{transform:`rotate(${L.items[i].rot}deg)`}],{duration:160}); return; }
+  const ev = doTap(L,st,i);
+  if (!ev){ // 仮置きがいっぱい
+    SFX.warn(); buzz([20,40,20]); const tr=$('tray'); tr.classList.remove('shake'); void tr.offsetWidth; tr.classList.add('shake');
+    bubbleAt($('tray'), 'おき場がいっぱい！ カゴに入る物を選ぼう'); return;
+  }
+  if (G.pullMode){ G.pullMode=false; G.pulls++; $('room').classList.remove('pull'); $('pullBtn').classList.remove('on'); }
+  hideTutorial();
+  const el = G.els[i], rect = el.getBoundingClientRect();
+  el.style.visibility='hidden';
+  SFX[ITEMS[L.items[i].type].mat](); buzz(12);
+  updateBlocked(); updateLeft();
+  // 1回目の移動はすぐ飛ばし、着地以降は順番に反映
+  const first = ev[0];
+  const target = first.t==='toBasket' ? G.basketEls[first.k] : G.slotEls[first.slot];
+  const flight = flyFrom(ITEMS[L.items[i].type].full, rect, target, L.items[i].rot);
+  G.busy++;
+  G.queue = G.queue.then(()=>flight).then(()=>applyEvents(ev)).then(()=>{ G.busy--; afterQueue(); });
+}
+async function applyEvents(ev){
+  for (const e of ev){
+    if (e.t==='toBasket'){ const a=G.view.active[e.k]; a.got++; const b=G.basketEls[e.k]; setDots(b,a.got); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    else if (e.t==='toTray'){ G.view.tray[e.slot]=e.i; renderTray(); SFX.tray(); G.combo=0; }
+    else if (e.t==='complete'){
+      const b = G.basketEls[e.k];
+      const now = Date.now(); G.combo = (now-G.comboAt<4000) ? G.combo+1 : 0; G.comboAt = now;
+      b.classList.add('closing'); SFX.lid(G.combo); buzz(25); sparkles(b, 12);
+      await wait(430);
+      G.view.active[e.k] = e.spec>=0 ? {spec:e.spec, got:0} : null;
+      replaceBasket(e.k);
+      await wait(120);
+    }
+    else if (e.t==='trayToBasket'){
+      const slotEl = G.slotEls[e.from]; const rect = slotEl.getBoundingClientRect();
+      const it = G.view.tray[e.from];
+      G.view.tray.splice(e.from,1); renderTray();
+      SFX[ITEMS[G.level.items[it].type].mat]();
+      await flyFrom(ITEMS[G.level.items[it].type].full, rect, G.basketEls[e.k]);
+      const a=G.view.active[e.k]; a.got++; setDots(G.basketEls[e.k],a.got);
+    }
+  }
+}
+function afterQueue(){
+  if (G.busy>0 || G.ended) return;
+  if (isWin(G.level,G.st)) { G.ended=true; setTimeout(onClear, 350); return; }
+  if (isStuck(G.level,G.st)) { setTimeout(onStuck, 250); }
+}
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+
+/* 吹き出し */
+let bubbleTimer=null, bubbleEl=null;
+function bubbleAt(el, text, ms=1600){
+  if (bubbleEl) bubbleEl.remove(); clearTimeout(bubbleTimer);
+  const r = el.getBoundingClientRect();
+  bubbleEl = document.createElement('div'); bubbleEl.className='bubble'; bubbleEl.textContent=text; document.body.appendChild(bubbleEl);
+  const bw = bubbleEl.offsetWidth;
+  bubbleEl.style.left = Math.max(8, Math.min(window.innerWidth-bw-8, r.left+r.width/2-bw/2))+'px';
+  bubbleEl.style.top = (r.top - bubbleEl.offsetHeight - 8)+'px';
+  if (ms) bubbleTimer = setTimeout(()=>{ bubbleEl&&bubbleEl.remove(); bubbleEl=null; }, ms);
+}
+
+/* チュートリアル（玄関1だけ） */
+function showTutorial(){
+  if (!G || !G.tutorial || G.ended) return;
+  const L=G.level, st=G.st;
+  const i = L.items.findIndex((it,j)=>tappable(L,st,j) && slotFor(L,st,it.type)>=0);
+  if (i<0) return;
+  G.els.forEach(e=>e&&e.classList.remove('hint'));
+  G.els[i].classList.add('hint');
+  bubbleAt($('room'), '上のカゴと同じ物をタップしよう', 0);
+  bubbleEl.style.top = ($('room').getBoundingClientRect().top + 8)+'px';
+}
+function hideTutorial(){
+  if (!G || !G.tutorial) return;
+  G.els.forEach(e=>e&&e.classList.remove('hint'));
+  if (bubbleEl){ bubbleEl.remove(); bubbleEl=null; }
+  G.tutTaps = (G.tutTaps||0)+1;
+  if (G.tutTaps<3) setTimeout(()=>{ if(G && G.busy===0) showTutorial(); }, 700);
+  else if (G.tutTaps===3) setTimeout(()=>{ if(G&&!G.ended) bubbleAt($('tray'),'カゴにない物は下のおき場へ。いっぱいにしないでね', 2600); }, 600);
+}
+
+/* 詰まったとき */
+function onStuck(){
+  if (G.ended) return;
+  SFX.fail(); buzz([30,60,30]);
+  G.fails++;
+  const canBonus = !G.bonusUsed;
+  openPanel(`<h2>おき場がいっぱい…</h2><p>カゴに入る物が取り出せません。</p>
+    ${canBonus?`<button class="btn blue" id="pBonus">広告を見て おき場を1つふやす<br><small>このステージで1回だけ</small></button>`:''}
+    <button class="btn main" id="pSame">同じ配置でやり直す</button>
+    <button class="btn" id="pNew">別の配置でやり直す</button>
+    <button class="btn" id="pHome">ホームへ</button>`);
+  if (canBonus) $('pBonus').onclick = ()=>{ closePanel(); showAd('ごほうび広告：おき場+1', ()=>{ G.bonusUsed=true; G.rewards++; G.st.cap=6; renderTray(); bubbleAt($('tray'),'おき場が1つふえた！'); afterQueue(); }); };
+  $('pSame').onclick = ()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant); };
+  $('pNew').onclick = ()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant+1); };
+  $('pHome').onclick = ()=>{ closePanel(); logEnd('fail'); goHome(); };
+}
+
+function logEnd(result){
+  addLog({date:new Date().toISOString(), room:G.r, stage:G.s+1, variant:G.variant, result, sec:Math.round((Date.now()-G.startAt)/1000),
+          items:G.level.items.length, fails:G.fails, retries:G.retries, rewards:G.rewards, pulls:G.pulls, sim:G.level.simRate, genMs:G.genMs});
+}
+
+/* クリア */
+async function onClear(){
+  SFX.clear(); buzz([20,40,20,40,60]);
+  const sec = Math.round((Date.now()-G.startAt)/1000);
+  const key = G.r+'-'+G.s; const first = !prog.cleared[key];
+  prog.cleared[key]=true; prog.clears++; if (!prog.best[key] || sec<prog.best[key]) prog.best[key]=sec; saveProg();
+  logEnd('clear');
+  const room = $('room'); sparkles(room, 30);
+  const img = await makeBeforeAfter();
+  G.baBlob = img.blob;
+  const mm = Math.floor(sec/60), ss = String(sec%60).padStart(2,'0');
+  const hasNext = G.s<4 || G.r<2;
+  openPanel(`<h2>すっきり！</h2><div class="stars">★★★</div>
+    <p>${ROOMS[G.r].name} ${G.s+1}　タイム ${mm}:${ss}</p>
+    <div class="ba"><img src="${img.url}" alt="ビフォーアフター"></div>
+    <button class="btn blue" id="pSave">ビフォーアフターを保存</button>
+    ${hasNext?`<button class="btn main" id="pNext">つぎへ</button>`:''}
+    <button class="btn" id="pHome2">ホームへ</button>`);
+  $('pSave').onclick = saveBA;
+  if (hasNext) $('pNext').onclick = ()=>{ closePanel(); const nr = G.s<4?G.r:G.r+1, ns = G.s<4?G.s+1:0; maybeInterstitial(()=>startStage(nr,ns,0)); };
+  $('pHome2').onclick = ()=>{ closePanel(); goHome(); };
+}
+function maybeInterstitial(next){
+  // 4回目のクリア以降、2回に1回だけ
+  if (prog.clears>=4 && prog.clears%2===0) showAd('ステージの合間の広告', next); else next();
+}
+
+/* ビフォーアフター画像 */
+const imgCache = {};
+function svgImg(svg){ return new Promise(res=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
+async function itemImg(t){ if(!imgCache[t]) imgCache[t]=await svgImg(ITEMS[t].full); return imgCache[t]; }
+async function makeBeforeAfter(){
+  const W=1080,H=1920, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  x.fillStyle='#fbf4e8'; x.fillRect(0,0,W,H);
+  x.fillStyle='#4a3a2c'; x.textAlign='center';
+  x.font='800 72px "Hiragino Maru Gothic ProN", sans-serif'; x.fillText('おうちかたづけ', W/2, 110);
+  x.font='700 40px "Hiragino Maru Gothic ProN", sans-serif'; x.fillText(`${ROOMS[G.r].name} ${G.s+1}`, W/2, 170);
+  const ih = 760, iw = ih*RW/RH, ix=(W-iw)/2;
+  const bg = await svgImg(roomBg(G.r)), dirt = await svgImg(dirtSvg(G.r));
+  const drawRoom = async (top, withItems)=>{
+    x.save(); roundRect(x, ix, top, iw, ih, 30); x.clip();
+    if (bg) x.drawImage(bg, ix, top, iw, ih);
+    if (withItems){
+      if (dirt) x.drawImage(dirt, ix, top, iw, ih);
+      x.fillStyle='rgba(0,0,0,.1)'; x.fillRect(ix,top,iw,ih);
+      const sc = iw/RW;
+      const its = G.level.items.slice().sort((a,b)=>a.z-b.z);
+      for (const it of its){ const im = await itemImg(it.type); if(!im) continue; const s=it.size*sc;
+        x.save(); x.translate(ix+it.x*sc, top+it.y*sc); x.rotate(it.rot*Math.PI/180); x.drawImage(im,-s/2,-s/2,s,s); x.restore(); }
+    } else {
+      x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(ix,top,iw,ih);
+    }
+    x.restore();
+    x.lineWidth=8; x.strokeStyle='#4a3a2c'; roundRect(x, ix, top, iw, ih, 30); x.stroke();
+  };
+  const top1 = 220, top2 = top1+ih+120;
+  await drawRoom(top1, true); await drawRoom(top2, false);
+  const label = (t, y, col)=>{ x.font='800 44px "Hiragino Maru Gothic ProN", sans-serif'; const w=x.measureText(t).width+50;
+    x.fillStyle=col; roundRect(x, ix+20, y, w, 70, 35); x.fill(); x.fillStyle='#fff'; x.textAlign='left'; x.fillText(t, ix+45, y+50); x.textAlign='center'; };
+  label('ビフォー', top1+20, '#8a6a4f'); label('アフター', top2+20, '#e8743b');
+  x.fillStyle='#4a3a2c'; x.font='800 70px sans-serif'; x.fillText('▼', W/2, top1+ih+90);
+  // キラキラ
+  x.fillStyle='#ffd34d'; for (let q=0;q<14;q++){ const px=ix+40+Math.random()*(iw-80), py=top2+60+Math.random()*(ih-120); star(x,px,py,10+Math.random()*12); }
+  const blob = await new Promise(r=>c.toBlob(r,'image/png'));
+  return {blob, url:URL.createObjectURL(blob)};
+}
+function roundRect(x,l,t,w,h,r){ x.beginPath(); x.moveTo(l+r,t); x.arcTo(l+w,t,l+w,t+h,r); x.arcTo(l+w,t+h,l,t+h,r); x.arcTo(l,t+h,l,t,r); x.arcTo(l,t,l+w,t,r); x.closePath(); }
+function star(x,cx,cy,r){ x.beginPath(); for(let i=0;i<8;i++){ const a=i*Math.PI/4, rr=i%2?r*0.35:r; x.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);} x.closePath(); x.fill(); }
+async function saveBA(){
+  const blob = G.baBlob; if(!blob) return;
+  const file = new File([blob], `okataduke_${ROOMS[G.r].key}_${G.s+1}.png`, {type:'image/png'});
+  try{ if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; } }catch(e){ if (e && e.name==='AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ダミー広告 */
+function showAd(kind, done){
+  const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on');
+  const iv = setInterval(()=>{ n--; $('adcnt').textContent=n; if(n<=0){ clearInterval(iv); ov.classList.remove('on'); done&&done(); } }, 1000);
+}
+
+/* パネル */
+function openPanel(html){ $('panel').innerHTML=html; $('ov').classList.add('on'); }
+function closePanel(){ $('ov').classList.remove('on'); }
+function showMembers(spec){
+  openPanel(`<h2>「${spec.name}」のカゴ</h2><p>このカゴに入る物</p>
+   <div class="members">${spec.members.map(m=>`<div>${ITEMS[m].full}<br>${ITEMS[m].name}</div>`).join('')}</div>
+   <button class="btn main" id="pClose">とじる</button>`);
+  $('pClose').onclick = closePanel;
+}
+
+/* ボタン類 */
+$('backBtn').onclick = ()=>{
+  openPanel(`<h2>ホームにもどる？</h2><p>このステージの続きはなくなります。</p><button class="btn main" id="pY">もどる</button><button class="btn" id="pN">つづける</button>`);
+  $('pY').onclick = ()=>{ closePanel(); logEnd('quit'); goHome(); }; $('pN').onclick = closePanel;
+};
+$('retryBtn').onclick = ()=>{
+  openPanel(`<h2>やり直す？</h2><button class="btn main" id="pS">同じ配置で</button><button class="btn" id="pD">別の配置で</button><button class="btn" id="pC">やめる</button>`);
+  $('pS').onclick = ()=>{ closePanel(); logEnd('retry'); G.retries++; startStage(G.r,G.s,G.variant); };
+  $('pD').onclick = ()=>{ closePanel(); logEnd('retry'); G.retries++; startStage(G.r,G.s,G.variant+1); };
+  $('pC').onclick = closePanel;
+};
+$('pullBtn').onclick = ()=>{
+  if (!G || G.ended) return;
+  if (G.pullMode){ G.pullMode=false; $('room').classList.remove('pull'); $('pullBtn').classList.remove('on'); return; }
+  showAd('ごほうび広告：ひっぱり出す', ()=>{ G.rewards++; G.pullMode=true; $('room').classList.add('pull'); $('pullBtn').classList.add('on'); bubbleAt($('room'),'下にある物も1つ取り出せます。タップしてね', 2200); });
+};
+function goHome(){ G=null; show('home'); renderHome(); }
+
+/* 隠し画面（タイトルを長押し） */
+attachPress($('titleText'), ()=>{}, ()=>{
+  const L = JSON.parse(localStorage.getItem(LOG_KEY)||'[]');
+  const rows = L.slice(-60).reverse().map(e=>`<tr><td>${ROOMS[e.room]?.name||''}${e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.retries}</td><td>${e.rewards}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
+  openPanel(`<h2>記録（調整用）</h2>
+   <table class="log"><tr><th>面</th><th>結果</th><th>時間</th><th>やり直し</th><th>広告</th><th>想定勝率</th></tr>${rows||'<tr><td colspan=6>まだありません</td></tr>'}</table>
+   <button class="btn" id="dCopy">CSVをコピー</button>
+   <button class="btn" id="dUnlock">${prog.unlockAll?'全部開けるをやめる':'全ステージを開ける'}</button>
+   <button class="btn" id="dReset">記録と進みぐあいを消す</button>
+   <button class="btn main" id="dClose">とじる</button>`);
+  $('dCopy').onclick = ()=>{ const head='date,room,stage,variant,result,sec,items,fails,retries,rewards,pulls,sim,genMs\n';
+    const csv = head + L.map(e=>[e.date,e.room,e.stage,e.variant,e.result,e.sec,e.items,e.fails,e.retries,e.rewards,e.pulls,e.sim,e.genMs].join(',')).join('\n');
+    navigator.clipboard?.writeText(csv); $('dCopy').textContent='コピーしました'; };
+  $('dUnlock').onclick = ()=>{ prog.unlockAll=!prog.unlockAll; saveProg(); closePanel(); renderHome(); };
+  $('dReset').onclick = ()=>{ $('dReset').textContent='もう一度押すと消します'; $('dReset').onclick=()=>{ localStorage.removeItem(LOG_KEY); prog={cleared:{},best:{},clears:0,unlockAll:false}; saveProg(); closePanel(); renderHome(); }; };
+  $('dClose').onclick = closePanel;
+});
+
+window.addEventListener('resize', ()=>{ if (G && !G.ended){ /* 画面サイズが変わったら作り直さず位置だけ合わせる */ const keep=G.st; buildRoom(); G.st=keep; G.level.items.forEach((_,i)=>{ if(keep.gone[i]) G.els[i].style.visibility='hidden'; }); updateBlocked(); updateLeft(); } });
+document.addEventListener('gesturestart', e=>e.preventDefault());
+
+renderHome();
+</script>
+</body>
+</html>
