@@ -1087,6 +1087,8 @@
         86%  { transform: translateY(-8px) scale(0.98, 1.02); }
         100% { transform: translateY(0) scale(1, 1); }
       }
+      .okt-glow { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ffd24a) drop-shadow(0 0 10px #ffd24a); animation: oktShake .12s linear 3; }
+      @keyframes oktShake { 0%,100%{translate:0 0} 25%{translate:-3px 0} 75%{translate:3px 0} }
       .okt-bouncing {
         animation: oktBounceAnim 0.56s cubic-bezier(0.28, 0.84, 0.42, 1);
       }
@@ -1291,6 +1293,14 @@
       return rect;
     }
 
+    // 取れない物をタップしたとき：上にかぶっている物を光らせて揺らす
+    function highlight(id, ms) {
+      const rec = itemMap.get(id);
+      if (!rec) return;
+      rec.bounceEl.classList.remove('okt-glow'); void rec.bounceEl.offsetWidth;
+      rec.bounceEl.classList.add('okt-glow');
+      clearTimeout(rec.glowT); rec.glowT = setTimeout(() => rec.bounceEl.classList.remove('okt-glow'), ms || 600);
+    }
     function bounce(id) {
       const rec = itemMap.get(id);
       if (!rec) return;
@@ -1313,7 +1323,7 @@
         const th = parseFloat(els[i].getAttribute('data-th')) || 0.5;
         // cleanProgress が 0→th に近づくにつれ滑らかに透明化
         const local = clamp((th - cleanProgress) / Math.max(0.28, th * 0.55), 0, 1);
-        els[i].style.opacity = (local * Math.min(1, dirtRatio * 1.4)).toFixed(3);
+        els[i].style.opacity = (0.35 * local * Math.min(1, dirtRatio * 1.4)).toFixed(3);
       }
 
       // 全体の明るさともや
@@ -1508,7 +1518,7 @@
         cam.ty = (h - sh) / 2;
         hitY = true;
       } else {
-        const minTy = h - sh - pad;
+        const minTy = h - sh - pad + (opts.bottomCut || 0) * cam.scale;  // 部屋の手前の角の外(余白)を画面に出さない（Claude追記）
         const maxTy = pad + (opts.topInset || 0);
         if (cam.ty < minTy) { cam.ty = minTy; hitY = true; }
         else if (cam.ty > maxTy) { cam.ty = maxTy; hitY = true; }
@@ -1878,6 +1888,7 @@
       itemFootprint,
       setCleanProgress,
       bounce,
+      highlight,
       renderToCanvas,
       destroy,
     };

@@ -109,18 +109,21 @@ const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART |
 const NEED = 7, BASE_SLOTS = 5, AD_SLOTS = 2;
 const $ = id => document.getElementById(id);
 
-/* 物の絵（Blenderの絵があればそれ、なければ簡単なSVG）。hue は色ちがい */
-function itemSVG(type, hue=0){
-  const f = hue ? ` style="filter:hue-rotate(${hue}deg)"` : '';
-  if (ART[type]) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="${ART[type]}" x="0" y="0" width="100" height="100"${f}/></svg>`;
-  const s = window.OKT_SVG[type];
-  return hue ? s.replace('<svg ', `<svg style="filter:hue-rotate(${hue}deg)" `) : s;
+/* 物の絵：種類ごとに向き・色ちがいの絵が複数ある（v=何番目か、flip=左右反転） */
+function artOf(type,v){ const a=ART[type]; if(!a) return null; return Array.isArray(a)? a[(v||0)%a.length] : a; }
+function itemSVG(type, v=0, flip=0){
+  const u=artOf(type,v);
+  if (u) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="${u}" x="0" y="0" width="100" height="100"${flip?' transform="translate(100,0) scale(-1,1)"':''}/></svg>`;
+  return window.OKT_SVG[type] || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#ccc"/></svg>';
 }
-function itemHTML(type, hue=0){
-  const f = hue ? ` style="filter:hue-rotate(${hue}deg)"` : '';
-  if (ART[type]) return `<img src="${ART[type]}"${f} alt="">`;
-  return itemSVG(type, hue);
+function itemHTML(type, v=0, flip=0){
+  const u=artOf(type,v);
+  if (u) return `<img src="${u}"${flip?' style="transform:scaleX(-1)"':''} alt="">`;
+  return itemSVG(type, v, flip);
 }
+const nVar = type => { const a=ART[type]; return Array.isArray(a)? a.length : 1; };
+const DECOYS = Object.keys(ITEMS).filter(k=>ITEMS[k].decoy);
+const isDecoy = (L,i) => !!L.items[i].decoy;
 
 /* ================= ルール（エンジン） ================= */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -128,10 +131,9 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 
 function stageParams(r,s){
   return {
-    baskets: [3,5,7,9,11][s] + r,        // 1カゴ7個 → 21〜91個
-    types:   Math.min([2,3,4,5,6][s] + r, 8),
-    piles:   [9,14,18,22,26][s] + r*2,           // 山の数（少ないほど重なる）
-    pileLayers: [2,2,3,3,4][s],
+    baskets: [4,6,7,8,9][s] + r,          // お題の数＝種類の数（同じ種類は1回だけ）→ お題の物 21〜91個
+    decoyRate: [.30,.32,.35,.36,.38][s],   // 全体に対するおとりの割合
+    piles:   [12,18,24,30,36][s] + r*3,      // 山の数（多いほど部屋じゅうに散らばる）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -170,7 +172,7 @@ function doTap(L,st,i){
   return null;
 }
 function unlockBasket(L,st,k){ if(st.active[k]!=='L') return []; const ev=[]; const nxt = st.next<L.specs.length ? st.next++ : -1; st.active[k] = nxt>=0?{spec:nxt,got:0}:null; ev.push({t:'unlock',k,spec:nxt}); cascade(L,st,ev); return ev; }
-function isWin(L,st){ return st.next>=L.specs.length && st.active.every(a=>a===null||a==='L') && st.tray.length===0; }
+function isWin(L,st){ return st.next>=L.specs.length && st.active.every(a=>a===null||a==='L') && st.tray.every(i=>L.items[i].decoy); }
 function isStuck(L,st){
   if (st.tray.length<st.cap) return false;
   for (let i=0;i<L.items.length;i++) if (tappable(L,st,i) && slotFor(L,st,L.items[i].type)>=0) return false;
@@ -185,7 +187,7 @@ function solve(L,limit=15000){
     if(isWin(L,st)) return true;
     if(st.tray.length>=st.cap) return false;
     const k=key(st); if(memo.has(k)) return false; memo.add(k);
-    for(let i=0;i<L.items.length;i++){ if(!tappable(L,st,i)) continue; const s2=cloneState(st); if(!doTap(L,s2,i)) continue; if(dfs(s2)) return true; }
+    for(let i=0;i<L.items.length;i++){ if(L.items[i].decoy || !tappable(L,st,i)) continue; const s2=cloneState(st); if(!doTap(L,s2,i)) continue; if(dfs(s2)) return true; }
     return false;
   }
   return dfs(newState(L));
@@ -196,7 +198,7 @@ function simRate(L,runs,rnd){
     const st=newState(L); let g=0;
     while(!isWin(L,st)&&g++<800){
       const tap=[],dir=[];
-      for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){tap.push(i); if(slotFor(L,st,L.items[i].type)>=0) dir.push(i);}
+      for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){ if(L.items[i].decoy && rnd()<0.85) continue; tap.push(i); if(slotFor(L,st,L.items[i].type)>=0) dir.push(i);}
       let p;
       if(dir.length&&(rnd()<0.8||st.tray.length>=st.cap)) p=dir[Math.floor(rnd()*dir.length)];
       else if(st.tray.length<st.cap&&tap.length){ const tt=new Set(st.tray.map(i=>L.items[i].type)); const pref=tap.filter(i=>tt.has(L.items[i].type)); p=(pref.length&&rnd()<0.5)?pref[Math.floor(rnd()*pref.length)]:tap[Math.floor(rnd()*tap.length)]; }
@@ -207,36 +209,40 @@ function simRate(L,runs,rnd){
   }
   return win/runs;
 }
-/* 生成：scene から置き場所をもらい、山をつくって重ねる */
+/* 生成：お題の物は「はがす順」で必ず解けるように置き、おとりはお題の物より下に敷く（どかさなくても解ける） */
+function blockersOf(scene, items){
+  const fp=items.map(it=>scene.itemFootprint(it));
+  return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue; const b=items[j]; if(b.z<=a.z) continue;
+    const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7) out.push(j); } return out; });
+}
 function genLevel(scene, r, s, variant){
   const room=ROOMS[r], P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
+  const BASE=0.76;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
-    const types=shuffle(room.items.slice(),rnd).slice(0,P.types);
-    const specs=[]; for(let b=0;b<P.baskets;b++){ const t=types[b%types.length]; specs.push({key:t,name:ITEMS[t].name}); }
-    shuffle(specs,rnd);
+    // お題：部屋の物から種類を選ぶ。足りなければ他の部屋の物も使う
+    // お題はその部屋の物だけ。カゴ数が種類数より多いときは同じ種類をもう一度使う
+    const own=shuffle(room.items.slice(),rnd);
+    const types=[]; while(types.length<P.baskets) types.push(...shuffle(own.slice(),rnd)); types.length=P.baskets;
+    for(let q=1;q<types.length;q++) if(types[q]===types[q-1]) [types[q],types[(q+2)%types.length]]=[types[(q+2)%types.length],types[q]];
+    const specs=types.map(t=>({key:t,name:ITEMS[t].name}));
     const n=specs.length*NEED;
-    const spots=scene.getSpots(P.piles*2, seed).slice();
-    shuffle(spots,rnd);
+    const spots=scene.getSpots(P.piles*2, seed).slice(); shuffle(spots,rnd);
     const centers=spots.slice(0,P.piles);
-    // 1) 置き場所だけ先に決める（種類はあとで）
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? 0.7 : 0.3;
+      const jit = c.surface==='floor' ? 0.9 : 0.35;
       const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
-      items.push({id:i,type:null,gx,gy,h:c.h,size:1.55*(0.9+rnd()*0.2),rot:rnd()*40-20,hue:0,z:(gx+gy)*10 + c.h*30 + layer*4 + rnd()});
+      items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.9+rnd()*0.2),rot:rnd()*30-15,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
     }
-    const fp=items.map(it=>scene.itemFootprint(it));
-    const blockers=items.map((a,i)=>items.map((b,j)=>{ if(j===i||b.z<=a.z) return -1; const A=fp[i],B=fp[j]; return Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7?j:-1; }).filter(j=>j>=0));
-    // 2) 上から取れる順番（はがす順）を作る
+    const blk0=blockersOf(scene,items);
     const gone=new Uint8Array(n), peel=[];
     while(peel.length<n){
-      const free=[]; for(let i=0;i<n;i++) if(!gone[i] && blockers[i].every(j=>gone[j])) free.push(i);
+      const free=[]; for(let i=0;i<n;i++) if(!gone[i] && blk0[i].every(j=>gone[j])) free.push(i);
       const pick=free[Math.floor(rnd()*free.length)]; gone[pick]=1; peel.push(pick);
     }
-    // 3) カゴの順に種類を並べ、2つずつ混ぜて、少しだけ順番を崩す（崩すほど難しい）
     const seq=[];
     for(let b=0;b<specs.length;b+=2){
       const grp=[]; for(let q=0;q<NEED;q++){ grp.push(specs[b].key); if(specs[b+1]) grp.push(specs[b+1].key); }
@@ -244,11 +250,26 @@ function genLevel(scene, r, s, variant){
     }
     const W=attempt>=100 ? 0 : P.window + Math.floor(attempt/15);
     for(let k=0;k<seq.length;k++){ const j=Math.min(seq.length-1, k+Math.floor(rnd()*W)); [seq[k],seq[j]]=[seq[j],seq[k]]; }
-    peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; const vs=ITEMS[it.type].variants||[0]; it.hue=vs[Math.floor(rnd()*vs.length)]; it.size*=ITEMS[it.type].size; });
-    // 大きさが変わったので重なりを計算しなおす
-    const fp2=items.map(it=>scene.itemFootprint(it));
+    peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=Math.floor(rnd()*nVar(it.type)); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
+    // おとり：お題に出ていない物（他の部屋の物＋日用品）を1種1〜3個。お題の物より下(z小)に置く
+    const pool=shuffle([...DECOYS, ...room.items.filter(k=>!types.includes(k))].filter(k=>ART[k]),rnd);  // おとりは日用品＋その部屋の物だけ
+    const nDecoy=Math.round(n*P.decoyRate/(1-P.decoyRate));
+    const dspots=scene.getSpots(nDecoy*2+20, seed+7).slice(); shuffle(dspots,rnd);
+    const fpT=items.map(it=>scene.itemFootprint(it));
+    for(let d=0, pi=0; d<nDecoy; pi++){
+      const type=pool[pi%pool.length], cnt=ITEMS[type].decoy?1+Math.floor(rnd()*3):1+Math.floor(rnd()*2);
+      for(let c=0;c<cnt&&d<nDecoy;c++,d++){
+        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.6:0.25;
+        const it={id:items.length,type,decoy:true,gx:sp.gx+(rnd()*2-1)*jit,gy:sp.gy+(rnd()*2-1)*jit,h:sp.h,size:BASE*(0.9+rnd()*0.2)*ITEMS[type].size,rot:rnd()*30-15,v:Math.floor(rnd()*nVar(type)),flip:rnd()<0.5?1:0,z:0};
+        const f=scene.itemFootprint(it); let zmin=(it.gx+it.gy)*10+it.h*30;
+        for(let j=0;j<n;j++){ const B=fpT[j]; if(Math.hypot(f.cx-B.cx,f.cy-B.cy)<(f.r+B.r)*0.75) zmin=Math.min(zmin, items[j].z-1-rnd()); }
+        it.z=zmin-2-rnd()*2; items.push(it);
+      }
+    }
     const L={room:r,stage:s,variant,items,specs};
-    L.blockers=items.map((a,i)=>items.map((b,j)=>{ if(j===i||b.z<=a.z) return -1; const A=fp2[i],B=fp2[j]; return Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7?j:-1; }).filter(j=>j>=0));
+    L.blockers=blockersOf(scene,items);
+    // おとりはお題の物を絶対にふさがない（念のため除く）
+    for(let i=0;i<n;i++) L.blockers[i]=L.blockers[i].filter(j=>!items[j].decoy);
     const st0=newState(L);
     if(!items.some((it,i)=>tappable(L,st0,i)&&slotFor(L,st0,it.type)>=0)){stat.nostart++; continue;}
     if(!solve(L)){stat.unsolved++; continue;}
@@ -304,7 +325,7 @@ function startStage(r,s,variant){
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
-  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:Math.max(250, $('tray').getBoundingClientRect().bottom||0), initialZoom:2.0, initialYOffset:40, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
+  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:Math.max(250, $('tray').getBoundingClientRect().bottom||0), initialZoom:3.5, initialYOffset:-600, bottomCut:210, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
   const level=genLevel(scene,r,s,variant);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
@@ -312,7 +333,7 @@ function startStage(r,s,variant){
   G={run:Symbol(), timers:[], level, st:newState(level), r,s,variant, startAt:Date.now(), retries:(G&&G.r===r&&G.s===s)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
   G.view={active:G.st.active.map(a=>(a&&a!=='L')?{spec:a.spec,got:0}:a), tray:[]};
   $('lv').textContent=`${ROOMS[r].name} ${s+1}`;
-  scene.setItems(level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.hue)})));
+  scene.setItems(level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)})));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
   if (r===0&&s===0) later(()=>bubbleAt($('tray'),'カゴに書いてある物を部屋から探してタップ！ ドラッグで部屋を動かせます',3200),500);
@@ -321,10 +342,10 @@ function startStage(r,s,variant){
 function later(fn,ms){ const run=G&&G.run; const id=setTimeout(()=>{ if(G&&G.run===run) fn(); },ms); if(G) G.timers.push(id); return id; }
 function basketInner(k){
   const a=G.view.active[k];
-  if (a==='L') return `<div class="rim"></div><div class="body"><div class="name">🔒</div><button class="unlock" data-k="${k}">解放 <span class="ad">広告</span></button></div>`;
+  if (a==='L') return `<div class="rim"></div><div class="body"><div class="name">🔒</div><button class="unlock" data-k="${k}">解放 <span class="ad">🎬</span></button></div>`;
   if (!a) return `<div class="rim"></div><div class="body"></div>`;
   const sp=G.level.specs[a.spec];
-  return `<button class="tab" data-fill="${k}">補充 <span class="ad">広告</span></button><div class="rim"></div><div class="body"><div class="name">${sp.name}</div><div class="cnt">${a.got}/${NEED}</div></div>`;
+  return `<button class="tab" data-fill="${k}">補充 <span class="ad">🎬</span></button><div class="rim"></div><div class="body"><div class="name">${sp.name}</div><div class="cnt">${a.got}/${NEED}</div></div>`;
 }
 function renderBaskets(){
   const w=$('baskets'); w.innerHTML=''; G.bkEls=[];
@@ -342,8 +363,8 @@ function paintBasket(k, anim){
 }
 function renderTray(){
   const t=$('tray'); t.innerHTML=''; G.slotEls=[];
-  for(let q=0;q<G.st.cap;q++){ const s=document.createElement('div'); s.className='slot'; const it=G.view.tray[q]; if(it!==undefined){ const I=G.level.items[it]; s.innerHTML=itemHTML(I.type,I.hue);} t.appendChild(s); G.slotEls[q]=s; }
-  for(let q=G.adSlots;q<AD_SLOTS;q++){ const s=document.createElement('button'); s.className='slot adslot'; s.innerHTML='<span class="ad">広告</span>'; s.title='おき場を1つ増やす'; s.onclick=onAdSlot; t.appendChild(s); }
+  for(let q=0;q<G.st.cap;q++){ const s=document.createElement('div'); s.className='slot'; const it=G.view.tray[q]; if(it!==undefined){ const I=G.level.items[it]; s.innerHTML=itemHTML(I.type,I.v,I.flip);} t.appendChild(s); G.slotEls[q]=s; }
+  for(let q=G.adSlots;q<AD_SLOTS;q++){ const s=document.createElement('button'); s.className='slot adslot'; s.innerHTML='<span class="ad">🎬<br>+1</span>'; s.title='おき場を1つ増やす'; s.onclick=onAdSlot; t.appendChild(s); }
   t.classList.toggle('danger', G.view.tray.length>=G.st.cap-1);
 }
 
@@ -363,7 +384,7 @@ function onItemTap(i, forced){
   if(!G||G.ended) return;
   const L=G.level, st=G.st; if(st.gone[i]) return;
   if(G.locks>0 || adBusy) return;
-  if(!forced && !tappable(L,st,i)){ scene.bounce&&scene.bounce(i); return; }
+  if(!forced && !tappable(L,st,i)){ scene.bounce&&scene.bounce(i); (L.blockers[i]||[]).forEach(j=>{ if(!st.gone[j]) scene.highlight&&scene.highlight(j,650); }); SFX.tick&&SFX.tick(); buzz(8); return; }
   const ev=doTap(L,st,i);
   if(!ev){ SFX.warn(); buzz([20,40,20]); const t=$('tray'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); bubbleAt(t,'おき場がいっぱい！ カゴに入る物を探そう'); return; }
   launch(i, ev);
@@ -372,9 +393,9 @@ function launch(i, ev){
   const L=G.level, it=L.items[i];
   const rect=scene.removeItem(i);
   SFX[ITEMS[it.type].mat](); buzz(12);
-  scene.setCleanProgress(G.st.gone.reduce((a,g)=>a+g,0)/L.items.length);
+  { let g=0,t=0; L.items.forEach((x,j)=>{ if(!x.decoy){t++; if(G.st.gone[j]) g++;} }); scene.setCleanProgress(g/t); }
   const f=ev[0]; const target=f.t==='toBasket'?G.bkEls[f.k]:G.slotEls[f.slot];
-  const flight=flyRect(itemHTML(it.type,it.hue), rect, target);
+  const flight=flyRect(itemHTML(it.type,it.v,it.flip), rect, target);
   enqueue(()=>flight.then(()=>applyEvents(ev)), ev);
 }
 function enqueue(job, ev){
@@ -391,7 +412,7 @@ async function applyEvents(ev){
       G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); await wait(120); }
     else if(e.t==='unlock'){ G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); sparkles(G.bkEls[e.k],10); await wait(200); }
     else if(e.t==='trayToBasket'){ const rc=G.slotEls[e.from].getBoundingClientRect(); const it=G.view.tray[e.from]; G.view.tray.splice(e.from,1); renderTray();
-      const I=G.level.items[it]; SFX[ITEMS[I.type].mat](); await flyRect(itemHTML(I.type,I.hue), rc, G.bkEls[e.k]); G.view.active[e.k].got++; paintBasket(e.k,'pop'); }
+      const I=G.level.items[it]; SFX[ITEMS[I.type].mat](); await flyRect(itemHTML(I.type,I.v,I.flip), rc, G.bkEls[e.k]); G.view.active[e.k].got++; paintBasket(e.k,'pop'); }
   }
 }
 function afterQueue(){
@@ -450,7 +471,7 @@ async function makeBeforeAfter(){
   x.fillStyle='#f6ead6'; x.fillRect(0,0,W,H); x.fillStyle='#4a3a2c'; x.textAlign='center';
   x.font='800 72px "Hiragino Maru Gothic ProN",sans-serif'; x.fillText('おうちかたづけ',W/2,110);
   x.font='700 40px "Hiragino Maru Gothic ProN",sans-serif'; x.fillText(`${ROOMS[G.r].name} ${G.s+1}`,W/2,170);
-  const items=G.level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.hue)}));
+  const items=G.level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)}));
   const bw=980,bh=780,bx=(W-bw)/2;
   await scene.renderToCanvas(x,bx,220,bw,bh,{items,withDirt:true});
   await scene.renderToCanvas(x,bx,220+bh+110,bw,bh,{items:[],withDirt:false});
@@ -468,8 +489,8 @@ let adBusy=false;
 function showAd(kind,done){ if(adBusy) return; adBusy=true; const run=G&&G.run; const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on'); const iv=setInterval(()=>{n--; $('adcnt').textContent=n; if(n<=0){clearInterval(iv); ov.classList.remove('on'); adBusy=false; if(run && (!G||G.run!==run||G.ended)) return; done&&done(); if(G) afterQueue();}},1000); }
 function openPanel(h){ $('panel').innerHTML=h; $('ov').classList.add('on'); }
 function closePanel(){ $('ov').classList.remove('on'); }
-function showMembers(sp){ const vs=ITEMS[sp.key].variants||[0];
-  openPanel(`<h2>「${sp.name}」のカゴ</h2><p>この形の物を${NEED}こ集めよう（色はいろいろ）</p><div class="members">${vs.map(h=>`<div>${itemHTML(sp.key,h)}</div>`).join('')}</div><button class="btn main" id="pC">とじる</button>`); $('pC').onclick=closePanel; }
+function showMembers(sp){ const vs=[...Array(Math.min(nVar(sp.key),6)).keys()];
+  openPanel(`<h2>「${sp.name}」のカゴ</h2><p>この物を${NEED}こ集めよう（色や向きはいろいろ）</p><div class="members">${vs.map(v=>`<div>${itemHTML(sp.key,v)}</div>`).join('')}</div><button class="btn main" id="pC">とじる</button>`); $('pC').onclick=closePanel; }
 let bubbleEl=null,bubbleT=null;
 function bubbleAt(el,text,ms=1700){ if(bubbleEl)bubbleEl.remove(); clearTimeout(bubbleT); const r=el.getBoundingClientRect(); bubbleEl=document.createElement('div'); bubbleEl.className='bubble'; bubbleEl.textContent=text; document.body.appendChild(bubbleEl);
   const bw=bubbleEl.offsetWidth; bubbleEl.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+'px'; bubbleEl.style.top=(r.bottom+10)+'px'; if(ms) bubbleT=setTimeout(()=>{bubbleEl&&bubbleEl.remove();bubbleEl=null;},ms); }
@@ -494,6 +515,12 @@ $('gearBtn').onclick=()=>{
   $('dC').onclick=closePanel; },1200);}; t.onpointerup=t.onpointerleave=()=>clearTimeout(tm); })();
 document.addEventListener('gesturestart',e=>e.preventDefault());
 renderHome();
+// 確認用: ?stage=部屋,面[,タップ数]
+(()=>{ const q=new URLSearchParams(location.search).get('stage'); if(!q) return; const [r,s,n]=q.split(',').map(Number); soundOn=false; startStage(r,s,0);
+  let k=0; const step=()=>{ if(!G||G.ended||k>=(n||0)) return; if(G.busy>0||G.locks>0) return setTimeout(step,60); const L=G.level,st=G.st; let p=-1;
+    for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)&&slotFor(L,st,L.items[i].type)>=0){p=i;break;}
+    if(p<0) for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){p=i;break;}
+    if(p<0) return; k++; onItemTap(p); setTimeout(step,60); }; setTimeout(step,300); })();
 </script>
 </body>
 </html>
