@@ -1,0 +1,41 @@
+// 物の定義。img があれば Blender で焼いた絵、なければ v1 の簡単な SVG を使う
+// variants: 同じお題で色ちがい（hue-rotate の度数）。カゴの文字だけ見て探す楽しさを出す
+window.OKT_ITEMS = {
+  // 玄関
+  kutsu:     {name:'くつ',       mat:'rubber',  size:1.0, variants:[0,150,260]},
+  sandal:    {name:'サンダル',   mat:'rubber',  size:0.95, variants:[0,90,200]},
+  nagagutsu: {name:'ながぐつ',   mat:'rubber',  size:1.05, variants:[0,120,300]},
+  kasa:      {name:'かさ',       mat:'cloth',   size:1.15, variants:[0,100,220]},
+  kagi:      {name:'カギ',       mat:'metal',   size:0.6,  variants:[0,40]},
+  hako:      {name:'宅配の箱',   mat:'paper',   size:1.1,  variants:[0]},
+  slipper:   {name:'スリッパ',   mat:'cloth',   size:0.9,  variants:[0,160,240]},
+  boushi:    {name:'ぼうし',     mat:'cloth',   size:0.95, variants:[0,120,210]},
+  mask:      {name:'マスク',     mat:'cloth',   size:0.7,  variants:[0,180]},
+  // 台所
+  owan:      {name:'おわん',     mat:'wood',    size:0.8,  variants:[0,30]},
+  hashi:     {name:'おはし',     mat:'wood',    size:0.85, variants:[0,180,320]},
+  mug:       {name:'マグカップ', mat:'ceramic', size:0.8,  variants:[0,140,250]},
+  otama:     {name:'おたま',     mat:'metal',   size:0.95, variants:[0]},
+  shoyu:     {name:'しょうゆ',   mat:'plastic', size:0.85, variants:[0]},
+  tupper:    {name:'タッパー',   mat:'plastic', size:0.9,  variants:[0,120,300]},
+  fukin:     {name:'ふきん',     mat:'cloth',   size:0.85, variants:[0,160,280]},
+  sara:      {name:'おさら',     mat:'ceramic', size:0.9,  variants:[0,150]},
+  yunomi:    {name:'湯のみ',     mat:'ceramic', size:0.75, variants:[0,200]},
+  frypan:    {name:'フライパン', mat:'metal',   size:1.15, variants:[0]},
+  // 子ども部屋
+  randoseru: {name:'ランドセル', mat:'leather', size:1.15, variants:[0,220,300]},
+  enpitsu:   {name:'えんぴつ',   mat:'wood',    size:0.75, variants:[0,120,250]},
+  note:      {name:'ノート',     mat:'paper',   size:0.85, variants:[0,100,300]},
+  keshigomu: {name:'けしゴム',   mat:'rubber',  size:0.6,  variants:[0,150]},
+  kendama:   {name:'けん玉',     mat:'wood',    size:0.85, variants:[0,120,220]},
+  kuma:      {name:'ぬいぐるみ', mat:'cloth',   size:1.0,  variants:[0,40]},
+  kutsushita:{name:'くつした',   mat:'cloth',   size:0.8,  variants:[0,130,250]},
+  ball:      {name:'ボール',     mat:'rubber',  size:0.9,  variants:[0,90,200]},
+  crayon:    {name:'クレヨン',   mat:'paper',   size:0.7,  variants:[0,120,240]},
+  ehon:      {name:'えほん',     mat:'paper',   size:0.9,  variants:[0,90,200]},
+};
+window.OKT_ROOMS = [
+  {key:'genkan',    name:'玄関',      items:['kutsu','sandal','nagagutsu','kasa','kagi','hako','slipper','boushi','mask']},
+  {key:'daidokoro', name:'台所',      items:['owan','hashi','mug','otama','shoyu','tupper','fukin','sara','yunomi','frypan']},
+  {key:'kodomo',    name:'子ども部屋', items:['randoseru','enpitsu','note','keshigomu','kendama','kuma','kutsushita','ball','crayon','ehon']},
+];
