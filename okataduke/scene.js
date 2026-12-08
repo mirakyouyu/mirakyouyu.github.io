@@ -1530,7 +1530,9 @@
       const { w, h } = getViewportSize();
       // 横幅の約1.5倍で表示し、上のHUDの下の領域の中央に部屋の中心を合わせる（Claude追記）
       const ti = opts.topInset || 0;
-      cam.scale = clamp((w / SCENE_W) * (opts.initialZoom || 1.5), MIN_SCALE, MAX_SCALE);
+      cam.scale = clamp((w / SCENE_W) * (opts.initialZoom || 1.5), 0.05, 20);
+      // 引いて部屋全体を小さく見せることはしない（1位と同じく、寄った倍率で横に動かして探す）（Claude追記）
+      cam.minS = cam.scale * (opts.minZoomRatio || 1); cam.maxS = cam.scale * (opts.maxZoomRatio || 1.6);
       cam.tx = (w - SCENE_W * cam.scale) / 2;
       cam.ty = ti + (h - ti - SCENE_H * cam.scale) / 2 + (opts.initialYOffset || 0);
       clampCamera();
@@ -1698,7 +1700,7 @@
         const curLocalX = m.midX - rect.left;
         const curLocalY = m.midY - rect.top;
 
-        const newScale = clamp(cam.scale * (m.dist / prevPinchDist), MIN_SCALE, MAX_SCALE);
+        const newScale = clamp(cam.scale * (m.dist / prevPinchDist), cam.minS || MIN_SCALE, cam.maxS || MAX_SCALE);
         const ratio = newScale / cam.scale;
         cam.tx = curLocalX - (prevLocalX - cam.tx) * ratio;
         cam.ty = curLocalY - (prevLocalY - cam.ty) * ratio;
@@ -1752,7 +1754,7 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       const factor = Math.exp(-e.deltaY * 0.0015);
-      const newScale = clamp(cam.scale * factor, MIN_SCALE, MAX_SCALE);
+      const newScale = clamp(cam.scale * factor, cam.minS || MIN_SCALE, cam.maxS || MAX_SCALE);
       const ratio = newScale / cam.scale;
 
       cam.tx = mx - (mx - cam.tx) * ratio;

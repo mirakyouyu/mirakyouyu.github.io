@@ -53,6 +53,25 @@ button{font-family:inherit;color:inherit}
 /* 仮置き（上） */
 .trayrow{width:min(470px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:7px;display:flex;gap:5px;justify-content:center;box-shadow:0 4px 0 rgba(74,58,44,.35);transition:background .3s}
 .trayrow.danger{background:#ffd6cf}
+.slot.last{background:#ff8f7f;border-color:#d9402e;animation:lastp 1.2s ease-in-out infinite}
+@keyframes lastp{50%{box-shadow:0 0 0 4px rgba(255,90,70,.45);transform:scale(1.06)}}
+.slot.land{animation:land .18s ease-out}
+@keyframes land{0%{transform:scale(1.25)}100%{transform:none}}
+.label{position:fixed;z-index:430;background:#fffaf0;border:3px solid var(--ink);border-radius:12px;padding:3px 10px;font-size:14px;font-weight:800;pointer-events:none;transform:translate(-50%,0);white-space:nowrap;box-shadow:0 2px 0 var(--ink);animation:lbin .12s ease-out}
+.label:before{content:'';position:absolute;left:calc(50% + var(--tail,0px));top:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-color:var(--ink);border-top:0}
+.label.warn{background:#ff6b57;color:#fff;border-color:#a8291a}.label.warn:before{display:none}
+.toast{position:fixed;z-index:440;left:50%;transform:translateX(-50%);background:#2f2a4a;color:#fff;border-radius:12px;padding:6px 14px;font-size:14px;font-weight:800;pointer-events:none;white-space:nowrap;animation:lbin .12s ease-out}
+@keyframes lbin{0%{opacity:0;margin-top:-6px}100%{opacity:1;margin-top:0}}
+.check{position:fixed;z-index:510;pointer-events:none;width:30px;height:30px;border-radius:50%;background:#3cba54;color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;transform:translate(-50%,-50%)}
+.trail{position:fixed;z-index:505;pointer-events:none;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);opacity:0}
+.ov.peek{opacity:0;transition:opacity .15s}
+.stuckbox{display:flex;justify-content:center;gap:4px;margin:8px 0 2px}
+.stuckbox .slot{flex:0 0 40px;max-width:40px}
+.stuckbox .slot.out{animation:outp 2.6s ease-in-out infinite}
+@keyframes outp{0%,25%{transform:none;opacity:1}55%{transform:translateY(46px) scale(.5);opacity:0}100%{transform:translateY(46px) scale(.5);opacity:0}}
+.stuckbin{font-size:30px;margin:0 0 6px}
+.panel .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);background:#ff6b57;color:#fff;font-weight:900;font-size:18px;box-shadow:0 2px 0 var(--ink)}
+.peekbtn{margin-top:12px;font-size:14px;opacity:.75;user-select:none;-webkit-user-select:none;padding:8px}
 .slot{flex:1;max-width:52px;aspect-ratio:1;border-radius:11px;background:#efe3cf;border:2px solid rgba(74,58,44,.25);position:relative}
 .slot img,.slot svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
 .slot.adslot{background:#ffd25e;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 0 var(--ink)}
@@ -66,7 +85,7 @@ button{font-family:inherit;color:inherit}
 /* オーバーレイ */
 .ov{position:fixed;inset:0;background:rgba(40,30,20,.55);display:none;align-items:center;justify-content:center;z-index:600;padding:16px}
 .ov.on{display:flex}
-.panel{background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:18px;width:min(400px,94vw);max-height:92vh;overflow-y:auto;text-align:center;box-shadow:0 5px 0 var(--ink)}
+.panel{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:18px;width:min(400px,94vw);max-height:92vh;overflow-y:auto;text-align:center;box-shadow:0 5px 0 var(--ink)}
 .panel h2{margin:4px 0 10px;font-size:24px}.panel p{font-size:16px;line-height:1.6;margin:6px 0}
 .btn{display:block;width:100%;margin:10px 0 0;padding:13px;border-radius:16px;border:3px solid var(--ink);background:#fff;font-size:17px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
 .btn.main{background:var(--accent);color:#fff}.btn.yellow{background:#ffd25e}
@@ -293,7 +312,7 @@ const SFX={
   cloth(){noise(.16,'lowpass',900,.7,.35);}, paper(){noise(.07,'bandpass',3200,1.5,.35);noise(.06,'bandpass',2400,1.5,.25,.05);},
   plastic(){tone(520,.07,'triangle',.3,0,300);noise(.03,'highpass',2000,1,.15);}, metal(){tone(1250,.5,'sine',.14);tone(2920,.35,'sine',.07);tone(4150,.25,'sine',.04);},
   wood(){tone(330,.09,'sine',.35,0,260);tone(660,.05,'triangle',.12);}, rubber(){tone(200,.12,'sine',.4,0,95);}, leather(){tone(140,.12,'sine',.4,0,80);noise(.06,'lowpass',600,1,.2);},
-  tray(){tone(420,.06,'triangle',.15);},
+  tray(){tone(420,.06,'triangle',.15);}, blocked(){tone(180,.12,'square',.08);}, last(){tone(880,.08,'square',.07);tone(880,.08,'square',.07,.12);},
   done(c){noise(.08,'lowpass',500,1,.4);tone(160,.1,'sine',.4,0,90);const b=[523,587,659,698,784,880,988,1047][Math.min(c,7)];tone(b,.14,'triangle',.22,.08);tone(b*1.25,.14,'triangle',.18,.14);tone(b*1.5,.22,'triangle',.16,.2);},
   warn(){tone(300,.1,'square',.12);tone(250,.14,'square',.12,.1);}, fail(){tone(440,.2,'triangle',.25);tone(370,.2,'triangle',.25,.18);tone(294,.4,'triangle',.25,.36);},
   clear(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.09));tone(1568,.5,'sine',.12,.5);}, tick(){tone(880,.04,'sine',.08);},
@@ -321,7 +340,7 @@ function renderHome(){
 }
 
 let G=null, scene=null;
-function startStage(r,s,variant){
+function startStage(r,s,variant){ clearLabels();
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
@@ -333,12 +352,26 @@ function startStage(r,s,variant){
   G={run:Symbol(), timers:[], level, st:newState(level), r,s,variant, startAt:Date.now(), retries:(G&&G.r===r&&G.s===s)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
   G.view={active:G.st.active.map(a=>(a&&a!=='L')?{spec:a.spec,got:0}:a), tray:[]};
   $('lv').textContent=`${ROOMS[r].name} ${s+1}`;
-  scene.setItems(level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)})));
+  scene.setItems(sceneItems(level));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
   if (r===0&&s===0) later(()=>bubbleAt($('tray'),'カゴに書いてある物を部屋から探してタップ！ ドラッグで部屋を動かせます',3200),500);
 }
 
+function sceneItems(level, gone){ return level.items.filter((it,j)=>!(gone&&gone[j])).map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)})); }
+/* 仮置きの物を部屋の元の場所へ戻す（新しく入れた物から n 個） */
+function returnFromTray(n){
+  const back=G.st.tray.slice(-n); if(!back.length) return;
+  const rects=back.map(i=>G.slotEls[G.view.tray.indexOf(i)]?.getBoundingClientRect());
+  back.forEach(i=>{ G.st.gone[i]=0; }); G.st.tray=G.st.tray.filter(i=>!back.includes(i)); G.view.tray=G.view.tray.filter(i=>!back.includes(i));
+  renderTray(); scene.setItems(sceneItems(G.level, G.st.gone));
+  back.forEach((i,n2)=>{ const rc=rects[n2]; if(!rc) return; const to=scene.itemRect(i); const I=G.level.items[i]; const f=document.createElement('div'); f.className='fly'; f.innerHTML=itemHTML(I.type,I.v,I.flip);
+    Object.assign(f.style,{left:rc.left+'px',top:rc.top+'px',width:rc.width+'px',height:rc.height+'px'}); document.body.appendChild(f);
+    f.animate([{transform:'none',opacity:1},{transform:`translate(${to.left-rc.left}px,${to.top-rc.top}px) scale(${Math.max(to.width,1)/rc.width})`,opacity:.2}],{duration:380,delay:n2*80,easing:'ease-in'}).finished.catch(()=>{}).finally(()=>f.remove());
+    scene.highlight&&scene.highlight(i,900); });
+  { let g=0,t=0; G.level.items.forEach((x,j)=>{ if(!x.decoy){t++; if(G.st.gone[j]) g++;} }); scene.setCleanProgress(g/t); }
+  bubbleAt($('tray'),'3つ部屋にもどしたよ');
+}
 function later(fn,ms){ const run=G&&G.run; const id=setTimeout(()=>{ if(G&&G.run===run) fn(); },ms); if(G) G.timers.push(id); return id; }
 function basketInner(k){
   const a=G.view.active[k];
@@ -366,14 +399,30 @@ function renderTray(){
   for(let q=0;q<G.st.cap;q++){ const s=document.createElement('div'); s.className='slot'; const it=G.view.tray[q]; if(it!==undefined){ const I=G.level.items[it]; s.innerHTML=itemHTML(I.type,I.v,I.flip);} t.appendChild(s); G.slotEls[q]=s; }
   for(let q=G.adSlots;q<AD_SLOTS;q++){ const s=document.createElement('button'); s.className='slot adslot'; s.innerHTML='<span class="ad">🎬<br>+1</span>'; s.title='おき場を1つ増やす'; s.onclick=onAdSlot; t.appendChild(s); }
   t.classList.toggle('danger', G.view.tray.length>=G.st.cap-1);
+  if(G.view.tray.length===G.st.cap-1 && G.slotEls[G.st.cap-1]) G.slotEls[G.st.cap-1].classList.add('last');
+  else if(typeof warnEl!=='undefined' && warnEl){ clearTimeout(warnT); warnEl.remove(); warnEl=null; }
 }
+/* 仮置きの下に出る小さな札。前の札はすぐ差し替え */
+let labelEl=null,labelT=0,warnEl=null,warnT=0,toastEl=null,toastT=0;
+function slotLabel(q,text){ const sl=G.slotEls[q]; if(!sl) return; clearTimeout(labelT); if(labelEl) labelEl.remove(); const r=sl.getBoundingClientRect();
+  labelEl=document.createElement('div'); labelEl.className='label'; labelEl.textContent=text; labelEl.style.top=(r.bottom+12)+'px'; labelEl.style.left='0px'; document.body.appendChild(labelEl); { const cx=r.left+r.width/2, hw=labelEl.offsetWidth/2, vw=innerWidth, x=Math.min(Math.max(cx,hw+6),vw-hw-6); labelEl.style.left=x+'px'; labelEl.style.setProperty('--tail',(cx-x)+'px'); }
+  const me=labelEl; labelT=setTimeout(()=>{ me.animate([{opacity:1},{opacity:0}],{duration:200}).finished.catch(()=>{}).finally(()=>me.remove()); if(labelEl===me) labelEl=null; },1500); }
+function warnLast(){ clearTimeout(warnT); if(warnEl) warnEl.remove(); const r=$('tray').getBoundingClientRect();
+  warnEl=document.createElement('div'); warnEl.className='label warn'; warnEl.textContent='❗ のこり1マス！'; warnEl.style.left=(r.left+r.width/2)+'px'; warnEl.style.top=(r.bottom+48)+'px'; document.body.appendChild(warnEl);
+  const me=warnEl; warnT=setTimeout(()=>{ me.remove(); if(warnEl===me) warnEl=null; },1000); }
+function toast(text){ const r=$('tray').getBoundingClientRect(); if(!toastEl){ toastEl=document.createElement('div'); toastEl.className='toast'; document.body.appendChild(toastEl); }
+  toastEl.textContent=text; toastEl.style.top=(r.bottom+14)+'px'; clearTimeout(toastT); toastT=setTimeout(()=>{ if(toastEl){toastEl.remove(); toastEl=null;} },1500); }
+function clearLabels(){ clearTimeout(labelT); clearTimeout(warnT); clearTimeout(toastT); [labelEl,warnEl,toastEl].forEach(e=>e&&e.remove()); labelEl=warnEl=toastEl=null; }
 
 /* 飛ぶ */
-function flyRect(html, from, toEl){
+function flyRect(html, from, toEl, dur=400){
   const to=toEl.getBoundingClientRect(); const f=document.createElement('div'); f.className='fly'; f.innerHTML=html;
   Object.assign(f.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'}); document.body.appendChild(f);
   const dx=to.left+to.width/2-(from.left+from.width/2), dy=to.top+to.height/2-(from.top+from.height/2), sc=Math.min(to.width,to.height)*0.7/Math.max(from.width,1);
-  return f.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(1.15)`,offset:.45},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:320,easing:'cubic-bezier(.4,.1,.6,1)'}).finished.catch(()=>{}).finally(()=>f.remove());
+  const x0=from.left+from.width/2, y0=from.top+from.height/2;
+  for(let q=1;q<=4;q++){ const t=q/5, px=x0+dx*t, py=y0+dy*t-60*4*t*(1-t)*1.1; const d=document.createElement('div'); d.className='trail'; d.style.left=px+'px'; d.style.top=py+'px'; d.style.background=['#fff3b0','#ffd34d','#fff'][q%3]; document.body.appendChild(d);
+    d.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.3},{opacity:0,transform:'translate(-50%,-50%) scale(.2)'}],{duration:420,delay:80+q*55,fill:'both'}).finished.catch(()=>{}).finally(()=>d.remove()); }
+  return f.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate(0,0) scale(1.22)',offset:.2},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(1.1)`,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:dur,easing:'cubic-bezier(.4,.1,.6,1)'}).finished.catch(()=>{}).finally(()=>f.remove());
 }
 function sparkles(el,n=12){ const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(let q=0;q<n;q++){ const s=document.createElement('div'); s.className='sparkle'; s.style.left=cx+'px'; s.style.top=cy+'px'; s.style.background=['#ffd34d','#ff9a5c','#8fd0c4','#fff'][q%4]; document.body.appendChild(s);
@@ -384,7 +433,7 @@ function onItemTap(i, forced){
   if(!G||G.ended) return;
   const L=G.level, st=G.st; if(st.gone[i]) return;
   if(G.locks>0 || adBusy) return;
-  if(!forced && !tappable(L,st,i)){ scene.bounce&&scene.bounce(i); (L.blockers[i]||[]).forEach(j=>{ if(!st.gone[j]) scene.highlight&&scene.highlight(j,650); }); SFX.tick&&SFX.tick(); buzz(8); return; }
+  if(!forced && !tappable(L,st,i)){ scene.bounce&&scene.bounce(i); (L.blockers[i]||[]).forEach(j=>{ if(!st.gone[j]) scene.highlight&&scene.highlight(j,650); }); SFX.blocked(); buzz(15); toast('✖ 上に物がのっている'); return; }
   const ev=doTap(L,st,i);
   if(!ev){ SFX.warn(); buzz([20,40,20]); const t=$('tray'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); bubbleAt(t,'おき場がいっぱい！ カゴに入る物を探そう'); return; }
   launch(i, ev);
@@ -396,6 +445,8 @@ function launch(i, ev){
   { let g=0,t=0; L.items.forEach((x,j)=>{ if(!x.decoy){t++; if(G.st.gone[j]) g++;} }); scene.setCleanProgress(g/t); }
   const f=ev[0]; const target=f.t==='toBasket'?G.bkEls[f.k]:G.slotEls[f.slot];
   const flight=flyRect(itemHTML(it.type,it.v,it.flip), rect, target);
+  if(f.t==='toBasket'){ const c=document.createElement('div'); c.className='check'; c.textContent='✓'; c.style.left=(rect.left+rect.width/2)+'px'; c.style.top=(rect.top+rect.height/2)+'px'; document.body.appendChild(c);
+    c.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1)',opacity:1,offset:.3},{transform:'translate(-50%,-70%) scale(1)',opacity:0}],{duration:450}).finished.catch(()=>{}).finally(()=>c.remove()); }
   enqueue(()=>flight.then(()=>applyEvents(ev)), ev);
 }
 function enqueue(job, ev){
@@ -403,17 +454,29 @@ function enqueue(job, ev){
   if(ev && ev.some(e=>e.t==='complete'||e.t==='trayToBasket')) G.locks=(G.locks||0)+1, ev.__lock=true;
   G.queue=G.queue.then(job).catch(e=>console.error(e)).finally(()=>{ if(!G||G.run!==run) return; G.busy--; if(ev&&ev.__lock) G.locks--; afterQueue(); });
 }
+/* 仮置き→カゴの自動回収は、少しずつずらして同時に飛ばす */
+async function flushGroup(grp){
+  const idxs=G.view.tray.map((_,q)=>q), rects=G.slotEls.map(s=>s.getBoundingClientRect()); const jobs=[];
+  for(const e of grp){ const orig=idxs[e.from]; idxs.splice(e.from,1); jobs.push({e, rc:rects[orig], it:G.view.tray[orig]}); }
+  const keep=new Set(jobs.map(j=>j.it)); G.view.tray=G.view.tray.filter(x=>!keep.has(x)); renderTray();
+  const run=G.run;
+  await Promise.all(jobs.map((j,n)=>wait(n*80).then(()=>{ if(!G||G.run!==run) return; const I=G.level.items[j.it]; SFX[ITEMS[I.type].mat]();
+    return flyRect(itemHTML(I.type,I.v,I.flip), j.rc, G.bkEls[j.e.k], 240).then(()=>{ if(!G||G.run!==run) return; G.view.active[j.e.k].got++; paintBasket(j.e.k,'pop'); sparkles(G.bkEls[j.e.k],4); }); })));
+}
 async function applyEvents(ev){
-  for(const e of ev){
-    if(e.t==='toBasket'){ G.view.active[e.k].got++; paintBasket(e.k,'pop'); }
-    else if(e.t==='toTray'){ G.view.tray[e.slot]=e.i; renderTray(); SFX.tray(); G.combo=0; }
+  let grp=[];
+  for(let idx=0;idx<ev.length;idx++){ const e=ev[idx];
+    if(e.t==='toBasket'){ G.view.active[e.k].got++; paintBasket(e.k,'pop'); sparkles(G.bkEls[e.k],5); }
+    else if(e.t==='toTray'){ G.view.tray[e.slot]=e.i; renderTray(); SFX.tray(); G.combo=0; const sl=G.slotEls[e.slot]; if(sl) sl.classList.add('land');
+      const I=G.level.items[e.i]; slotLabel(e.slot, ITEMS[I.type].name);
+      if(G.view.tray.length===G.st.cap-1){ warnLast(); SFX.last(); buzz([15,40,15]); } }
     else if(e.t==='complete'){ const b=G.bkEls[e.k]; const now=Date.now(); G.combo=(now-G.comboAt<4000)?G.combo+1:0; G.comboAt=now;
       b.classList.add('done'); SFX.done(G.combo); buzz(25); sparkles(b,14); await wait(470);
       G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); await wait(120); }
     else if(e.t==='unlock'){ G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); sparkles(G.bkEls[e.k],10); await wait(200); }
-    else if(e.t==='trayToBasket'){ const rc=G.slotEls[e.from].getBoundingClientRect(); const it=G.view.tray[e.from]; G.view.tray.splice(e.from,1); renderTray();
-      const I=G.level.items[it]; SFX[ITEMS[I.type].mat](); await flyRect(itemHTML(I.type,I.v,I.flip), rc, G.bkEls[e.k]); G.view.active[e.k].got++; paintBasket(e.k,'pop'); }
+    else if(e.t==='trayToBasket'){ grp.push(e); if(ev[idx+1] && ev[idx+1].t==='trayToBasket') continue; await flushGroup(grp); grp=[]; }
   }
+  if(grp.length) await flushGroup(grp);
 }
 function afterQueue(){
   if(!G||G.busy>0||G.ended) return;
@@ -439,16 +502,25 @@ function onFill(k){
 }
 
 /* 詰まり・クリア */
-function onStuck(){
-  if(!G||G.ended||adBusy||G.busy>0||!isStuck(G.level,G.st)) return; SFX.fail(); buzz([30,60,30]);
+function onStuck(quiet){
+  if(!G||G.ended||adBusy||G.busy>0||!isStuck(G.level,G.st)) return; if(!quiet){ SFX.fail(); buzz([30,60,30]); } clearLabels();
   const canSlot=G.adSlots<AD_SLOTS;
-  openPanel(`<h2>おき場がいっぱい…</h2><p>カゴに入る物が取り出せません。</p>
-   ${canSlot?`<button class="btn yellow" id="pSlot">広告を見て おき場を1つ増やす</button>`:''}
-   <button class="btn main" id="pSame">同じ配置でやり直す</button><button class="btn" id="pNew">別の配置でやり直す</button><button class="btn" id="pHome">ホームへ</button>`);
+  const trayHtml=G.view.tray.map((it,q)=>{ const I=G.level.items[it]; return `<div class="slot${q>=G.view.tray.length-3?' out':''}">${itemHTML(I.type,I.v,I.flip)}</div>`; }).join('');
+  openPanel(`<button class="x" id="pX">✕</button><h2>おき場がいっぱい！</h2>
+   <div class="stuckbox">${trayHtml}</div><div class="stuckbin">🏠↩</div>
+   <button class="btn main" id="pBack">🎬 3つ部屋にもどして続ける</button>
+   ${canSlot?`<button class="btn yellow" id="pSlot">🎬 おき場を1つ増やして続ける</button>`:''}
+   <div class="peekbtn" id="pPeek">長押しで部屋を見る</div>`);
+  $('pBack').onclick=()=>{ closePanel(); showAd('ごほうび広告：3つもどす',()=>{ G.rewards++; returnFromTray(3); }); };
   if(canSlot) $('pSlot').onclick=()=>{ closePanel(); showAd('ごほうび広告：おき場+1',()=>{ if(G.adSlots>=AD_SLOTS) return; G.rewards++; G.adSlots++; G.st.cap++; renderTray(); }); };
-  $('pSame').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant); };
-  $('pNew').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant+1); };
-  $('pHome').onclick=()=>{ closePanel(); logEnd('fail'); goHome(); };
+  const ov=$('ov'), pk=$('pPeek'); const on=e=>{ e.preventDefault(); ov.classList.add('peek'); }, off=()=>ov.classList.remove('peek');
+  pk.addEventListener('pointerdown',on); ['pointerup','pointercancel','pointerleave'].forEach(t=>pk.addEventListener(t,off));
+  $('pX').onclick=()=>{ openPanel(`<h2>あきらめる？</h2><p>このステージを最初からやり直します。</p>
+     <button class="btn main" id="pSame">同じ配置でやり直す</button><button class="btn" id="pNew">別の配置でやり直す</button><button class="btn" id="pHome">ホームへ</button><button class="btn yellow" id="pBk">もどる</button>`);
+    $('pSame').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant); };
+    $('pNew').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant+1); };
+    $('pHome').onclick=()=>{ closePanel(); logEnd('fail'); goHome(); };
+    $('pBk').onclick=()=>{ closePanel(); onStuck(true); }; };
 }
 function logEnd(result){ addLog({date:new Date().toISOString(),room:G.r,stage:G.s+1,variant:G.variant,result,sec:Math.round((Date.now()-G.startAt)/1000),items:G.level.items.length,retries:G.retries,rewards:G.rewards,sim:G.level.simRate,genMs:G.genMs}); }
 async function onClear(){
@@ -488,7 +560,7 @@ async function saveBA(){ const f=new File([G.baBlob],`okataduke_${ROOMS[G.r].key
 let adBusy=false;
 function showAd(kind,done){ if(adBusy) return; adBusy=true; const run=G&&G.run; const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on'); const iv=setInterval(()=>{n--; $('adcnt').textContent=n; if(n<=0){clearInterval(iv); ov.classList.remove('on'); adBusy=false; if(run && (!G||G.run!==run||G.ended)) return; done&&done(); if(G) afterQueue();}},1000); }
 function openPanel(h){ $('panel').innerHTML=h; $('ov').classList.add('on'); }
-function closePanel(){ $('ov').classList.remove('on'); }
+function closePanel(){ $('ov').classList.remove('on','peek'); }
 function showMembers(sp){ const vs=[...Array(Math.min(nVar(sp.key),6)).keys()];
   openPanel(`<h2>「${sp.name}」のカゴ</h2><p>この物を${NEED}こ集めよう（色や向きはいろいろ）</p><div class="members">${vs.map(v=>`<div>${itemHTML(sp.key,v)}</div>`).join('')}</div><button class="btn main" id="pC">とじる</button>`); $('pC').onclick=closePanel; }
 let bubbleEl=null,bubbleT=null;
@@ -496,7 +568,7 @@ function bubbleAt(el,text,ms=1700){ if(bubbleEl)bubbleEl.remove(); clearTimeout(
   const bw=bubbleEl.offsetWidth; bubbleEl.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+'px'; bubbleEl.style.top=(r.bottom+10)+'px'; if(ms) bubbleT=setTimeout(()=>{bubbleEl&&bubbleEl.remove();bubbleEl=null;},ms); }
 let tipEl=null, tipT=null;
 function showTip(rc,text){ clearTimeout(tipT); if(tipEl)tipEl.remove(); tipEl=document.createElement('div'); tipEl.className='tip'; tipEl.textContent=text; tipEl.style.left=(rc.left+rc.width/2)+'px'; tipEl.style.top=(rc.top-4)+'px'; document.body.appendChild(tipEl); SFX.tick(); tipT=setTimeout(()=>{tipEl&&tipEl.remove();tipEl=null;},1200); }
-function goHome(){ if(G){ G.timers.forEach(clearTimeout); if(G.baUrl) URL.revokeObjectURL(G.baUrl); } if(bubbleEl){bubbleEl.remove();bubbleEl=null;} if(scene){scene.destroy();scene=null;} G=null; show('home'); renderHome(); }
+function goHome(){ clearLabels(); if(G){ G.timers.forEach(clearTimeout); if(G.baUrl) URL.revokeObjectURL(G.baUrl); } if(bubbleEl){bubbleEl.remove();bubbleEl=null;} if(scene){scene.destroy();scene=null;} G=null; show('home'); renderHome(); }
 $('gearBtn').onclick=()=>{
   if(!G||G.ended||adBusy) return;
   openPanel(`<h2>メニュー</h2><button class="btn" id="mS">音：${soundOn?'オン':'オフ'}</button><button class="btn" id="mR1">同じ配置でやり直す</button><button class="btn" id="mR2">別の配置でやり直す</button><button class="btn" id="mH">ホームへ</button><button class="btn main" id="mC">とじる</button>`);
