@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as stage3d from '../stage3d.js';
 import { SPOTS } from '../../data/spots.js';
-import { addLights, lambert, basic, geo } from '../sharedAssets.js';
+import { addLights, lambert, basic, geo, soft } from '../sharedAssets.js';
 import * as P from '../builders/propBuilder.js';
 import { mergeStatic } from '../mergeStatic.js';
 import { sparkles, easeOut, easeOutBack, clamp01 } from './common.js';
@@ -31,25 +31,28 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
     profile: { mode: 'ondemand', maxDpr: 1.5 },
     init() {
       scene = new THREE.Scene();
-      scene.background = new THREE.Color('#8fd0e8');
-      scene.fog = new THREE.Fog('#8fd0e8', 12, 26);
+      scene.background = new THREE.Color('#a8dcec');
+      scene.fog = new THREE.Fog('#a8dcec', 12, 26);
       camera = new THREE.PerspectiveCamera(46, 1, 0.1, 60);
       addLights(scene, { ground: '#3f7aa0' });
       // 盤:海と、釣り場ごとの島
       const board = new THREE.Group();
-      const sea = new THREE.Mesh(geo('mapSea', () => { const p = new THREE.PlaneGeometry(14, SPOTS.length * GAP + 14); p.rotateX(-Math.PI / 2); return p; }), lambert('#4aa0c8'));
+      const sea = new THREE.Mesh(geo('mapSea', () => { const p = new THREE.PlaneGeometry(14, SPOTS.length * GAP + 14); p.rotateX(-Math.PI / 2); return p; }), lambert('#5bb4d6'));
       sea.position.set(0, -0.35, 4 - (SPOTS.length - 1) * GAP / 2); board.add(sea);
       SPOTS.forEach((s, i) => {
         const p = nodePos(i);
         const land = s.diorama === 'ocean' ? null : (s.visual.bank || s.visual.ground);
         if (land) {
-          const isl = new THREE.Mesh(geo('cyl7', () => new THREE.CylinderGeometry(1, 1.15, 1, 7)), lambert(land));
-          isl.position.set(p.x, -0.3, p.z); isl.scale.set(1.5, 0.3, 1.25); board.add(isl);
+          // 小さな浮島:土の側面+草の上面(箱庭と同じ作り)
+          const dirt = new THREE.Mesh(geo('mapDirt', () => { const c = new THREE.CylinderGeometry(1, 0.82, 1, 20); const col = new Float32Array(c.attributes.position.count * 3); for (let k = 0; k < col.length / 3; k++) { const v = 0.55 + (c.attributes.position.getY(k) + 0.5) * 0.45; col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = v; } c.setAttribute('color', new THREE.BufferAttribute(col, 3)); return c; }), soft('#9a6b45'));
+          dirt.position.set(p.x, -0.42, p.z); dirt.scale.set(1.5, 0.45, 1.25); board.add(dirt);
+          const top = new THREE.Mesh(geo('mapTop', () => { const c = new THREE.CylinderGeometry(1, 1, 1, 20); const col = new Float32Array(c.attributes.position.count * 3).fill(1); c.setAttribute('color', new THREE.BufferAttribute(col, 3)); return c; }), soft(s.diorama === 'coast' ? '#e6d2a0' : land));
+          top.position.set(p.x, -0.17, p.z); top.scale.set(1.52, 0.08, 1.27); board.add(top);
           // 飾りの木・岩
           for (let k = 0; k < 3; k++) {
             const a = k * 2.1 + i;
-            const o = s.diorama === 'coast' || s.diorama === 'legend' ? P.rock({ s: 0.18, color: s.visual.rock || '#9aa0a0' }) : P.conifer({ h: 0.7, color: s.visual.tree || '#3f7d4a' });
-            o.position.set(p.x + Math.cos(a) * 1.05, -0.15, p.z + Math.sin(a) * 0.8); board.add(o);
+            const o = s.diorama === 'coast' ? P.softRock({ s: 0.22, color: s.visual.rock || '#9aa0a0' }) : s.diorama === 'legend' ? P.softTree({ h: 0.75, color: '#f0a8c8' }) : k % 2 ? P.softTree({ h: 0.7, color: '#5aa84a' }) : P.softPine({ h: 0.8, color: s.visual.tree || '#3f7d4a' });
+            o.position.set(p.x + Math.cos(a) * 1.0, -0.13, p.z + Math.sin(a) * 0.78); board.add(o);
           }
         } else {
           // 海の釣り場は、水面に浮かぶ白い輪
@@ -68,8 +71,11 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
         const flag = new THREE.Mesh(geo('cone4', () => new THREE.ConeGeometry(1, 1, 4)), lambert('#ffcc4d')); flag.position.y = 0.45; flag.scale.set(0.16, 0.4, 0.16); flag.rotation.x = Math.PI; open.add(flag);
         g.add(open);
         const locked = P.mapPin({ locked: true }); g.add(locked);
-        const fog = new THREE.Mesh(geo('ico1', () => new THREE.IcosahedronGeometry(1, 1)), basic('#f4f8fb', { transparent: true, opacity: 0.85, depthWrite: false }));
-        fog.scale.setScalar(1); fog.position.y = 0.35; fog.material = fog.material.clone(); g.add(fog);
+        // まだ開いていない島は、ふわっとした雲でかくす
+        const fogMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, emissive: '#dfe9f0', emissiveIntensity: 0.35 });
+        const fog = new THREE.Group(); fog.material = fogMat; fog.position.y = 0.3;
+        for (const [x, y, z, r] of [[0, 0, 0, 0.85], [0.75, -0.15, 0.2, 0.6], [-0.75, -0.12, 0.1, 0.62], [0.2, 0.25, -0.3, 0.6]]) { const c = new THREE.Mesh(geo('ico2', () => new THREE.IcosahedronGeometry(1, 2)), fogMat); c.position.set(x, y, z); c.scale.set(r, r * 0.8, r); fog.add(c); }
+        g.add(fog);
         const dots = [];
         if (i > 0) {
           const a = nodePos(i - 1), b = p;

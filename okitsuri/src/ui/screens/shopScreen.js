@@ -5,6 +5,8 @@ import * as haptics from '../../platform/haptics.js';
 import * as fx from '../particles.js';
 import { go } from '../router.js';
 import { GEAR, GEAR_MAX, GEAR_PRICES } from '../../data/gear.js';
+import { ICON } from '../icons.js';
+import { topbar, moneyPill } from '../chrome.js';
 import * as stage3d from '../../render3d/stage3d.js';
 import { createShopScene } from '../../render3d/scenes/shopScene.js';
 
@@ -15,15 +17,16 @@ function render(root) {
   const d = state.get();
   root.innerHTML = `
     <section class="screen">
-      <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title shadow-text">釣具屋</span><span class="money pill">💰 ${d.money.toLocaleString()} G</span></div>
+      ${topbar('釣具屋', moneyPill(d.money))}
       <div style="flex:1"></div>
-      <div class="panel shop-panel">${GEAR.map((g) => {
+      <div class="sheet shop-panel">${GEAR.map((g) => {
         const lv = d.gear[g.id]; const max = lv >= GEAR_MAX; const price = GEAR_PRICES[lv];
         return `<div class="shop-item gear ${selected === g.id ? 'sel' : ''}" data-sel="${g.id}">
-          <div class="name">${g.icon} ${g.name} <span class="glv">Lv.${lv}${max ? '(最大)' : ''}</span></div>
+          <span class="gico">${ICON['gear_' + g.id]}</span>
+          <div class="name">${g.name}<span class="pips">${Array.from({ length: GEAR_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
           <div class="desc">${g.desc}<br>いま:${lv ? g.effect(lv) : 'ふつう'}${max ? '' : ` → 次:<b>${g.effect(lv + 1)}</b>`}</div>
-          ${max ? '<button class="btn" disabled>これ以上は強くできない</button>'
-            : `<button class="btn good" data-up="${g.id}" ${d.money < price ? 'disabled' : ''}>${d.money < price ? `${price.toLocaleString()} G(あと ${(price - d.money).toLocaleString()} G)` : `強化する ${price.toLocaleString()} G`}</button>`}
+          ${max ? '<button class="btn" disabled>最大まで強くした</button>'
+            : `<button class="btn good" data-up="${g.id}" ${d.money < price ? 'disabled' : ''}><span class="ico">${ICON.coin}</span>${d.money < price ? `${price.toLocaleString()} G(あと ${(price - d.money).toLocaleString()} G)` : `強化する ${price.toLocaleString()} G`}</button>`}
         </div>`;
       }).join('')}</div>
     </section>`;

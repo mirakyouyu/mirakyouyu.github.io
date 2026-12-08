@@ -14,8 +14,8 @@ import shop from './ui/screens/shopScreen.js';
 import map from './ui/screens/mapScreen.js';
 import settings from './ui/screens/settingsScreen.js';
 
-// 試作中はデバッグ表示ON。?debug=0 で消せる
-const DEBUG = new URLSearchParams(location.search).get('debug') !== '0';
+// デバッグ表示は ?debug=1 のときだけ(ふだんの画面には出さない)
+const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 
 register('home', home);
 register('waiting', waiting);

@@ -5,4 +5,3 @@
 .pop { animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
 .flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: flash .25s ease-out forwards; z-index: 40; }
 .float-text { position: absolute; font-weight: 900; color: var(--accent); pointer-events: none; animation: rise .8s ease-out forwards; text-shadow: 0 2px 4px rgba(0,0,0,.6); z-index: 45; }
-.r1 { color: var(--r1) } .r2 { color: var(--r2) } .r3 { color: var(--r3) } .r4 { color: var(--r4) } .r5 { color: var(--r5) }

@@ -34,7 +34,10 @@ export function init(el) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = false;
+  // 影は箱庭(ホーム)だけ。動かない景色なので、作ったときに1回だけ描く
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor(0x0b1a24, 1);
 
   const frame = document.getElementById('frame');

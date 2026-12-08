@@ -7,6 +7,8 @@ import { go } from '../router.js';
 import * as stage3d from '../../render3d/stage3d.js';
 import { levelOf } from '../../core/levelLogic.js';
 import { fmtTotal } from '../format.js';
+import { ICON } from '../icons.js';
+import { topbar } from '../chrome.js';
 
 let armed = null; // 2回押しの確認(上書き・初期化)
 let parsed = null;
@@ -16,18 +18,19 @@ function render(root, msg = '') {
   const d = state.get();
   root.innerHTML = `
     <section class="screen settings">
-      <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title shadow-text">設定</span><span></span></div>
-      <div class="panel settings-panel">
-        <div class="set-row"><span>効果音と振動</span><button class="btn small" data-act="sound">${d.settings.soundEnabled ? 'ON' : 'OFF'}</button></div>
-        <div class="set-row"><span>Lv.${levelOf(d.totalWaitMs)} ・ 置いた時間の合計 ${fmtTotal(d.totalWaitMs)}</span></div>
-        <h3>引き継ぎコード</h3>
-        <p class="note">データ全体を1本の文字列にします。機種変更や、別のブラウザで続きを遊ぶときに使います。<br>iPhoneは「Safari」と「ホーム画面に追加したアプリ」でデータが別になります。ホーム画面に追加したら、このコードで続きを移してください。</p>
-        <button class="btn" data-act="export">コードを出す(コピー)</button>
-        <textarea id="s-code" rows="3" placeholder="ここにコードを貼り付け" spellcheck="false"></textarea>
-        <button class="btn ${armed === 'import' ? 'danger' : ''}" data-act="import">${armed === 'import' ? '本当に今のデータを上書きする' : 'コードを入れて復元する'}</button>
-        <div class="msg" id="s-msg">${msg}</div>
-        <h3>データ</h3>
-        <button class="btn ${armed === 'reset' ? 'danger' : 'ghost'}" data-act="reset">${armed === 'reset' ? '本当に全部消す(元に戻せません)' : 'データを全部消す'}</button>
+      ${topbar('設定')}
+      <div class="settings-panel">
+        <div class="card set-card"><h3>${ICON.fish}あなたの記録</h3>
+          <div class="stat-row"><span>レベル<b>${levelOf(d.totalWaitMs)}</b></span><span>置いた時間の合計<b>${fmtTotal(d.totalWaitMs)}</b></span></div></div>
+        <div class="card set-card"><div class="set-row"><span style="display:flex;align-items:center;gap:8px"><span style="width:22px">${ICON.sound}</span>効果音と振動</span><button class="switch ${d.settings.soundEnabled ? 'on' : ''}" data-act="sound" aria-label="効果音と振動"></button></div></div>
+        <div class="card set-card"><h3>${ICON.book}引き継ぎコード</h3>
+          <p class="note">データ全体を1本の文字列にします。機種変更や、別のブラウザで続きを遊ぶときに使います。</p>
+          <details><summary>iPhoneでホーム画面に追加するときは</summary>iPhoneは「Safari」と「ホーム画面に追加したアプリ」でデータが別になります。ホーム画面に追加したら、このコードで続きを移してください。</details>
+          <button class="btn" data-act="export">コードを出す(コピー)</button>
+          <textarea id="s-code" rows="3" placeholder="ここにコードを貼り付け" spellcheck="false"></textarea>
+          <button class="btn ${armed === 'import' ? 'danger' : 'brand'}" data-act="import">${armed === 'import' ? '本当に今のデータを上書きする' : 'コードを入れて復元する'}</button>
+          <div class="msg" id="s-msg">${msg}</div></div>
+        ${armed === 'reset' ? '<button class="btn danger" data-act="reset">本当に全部消す(元に戻せません)</button>' : '<button class="reset-link" data-act="reset">データを全部消す</button>'}
       </div>
     </section>`;
 }
@@ -62,7 +65,7 @@ export default {
         const ta = root.querySelector('#s-code');
         if (armed !== 'import') {
           const r = transfer.parseCode(ta.value);
-          if (!r.ok) { render(root, `⚠️ ${r.error}`); root.querySelector('#s-code').value = ta.value; return; }
+          if (!r.ok) { render(root, r.error); root.querySelector('#s-code').value = ta.value; return; }
           parsed = r.data; armed = 'import';
           const v = ta.value; render(root, `Lv.${levelOf(r.data.totalWaitMs || 0)}・${(r.data.money || 0).toLocaleString()}G のデータです。もう一度押すと上書きします。`); root.querySelector('#s-code').value = v;
           return;

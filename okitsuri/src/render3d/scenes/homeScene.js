@@ -1,38 +1,72 @@
-// ホームの3D:いまの釣り場のジオラマ。
+// ホームの3D:いまの釣り場の「浮かぶ箱庭」。本物の影・やわらかい光・ゆっくり回る雲。
 import * as THREE from 'three';
 import { spotById } from '../../data/spots.js';
-import { addLights } from '../sharedAssets.js';
-import { diorama, fishShadow, setSky, skyEnvironment } from '../builders/worldBuilder.js';
+import { island, ISLAND } from '../builders/islandBuilder.js';
+import { fishShadow, skyEnvironment } from '../builders/worldBuilder.js';
+import { getGeneration } from '../stage3d.js';
+
+// 背景:上から下へのやわらかいグラデーション(釣り場の空の色から作る)
+const bgCache = new Map();
+function backdrop(sky, dark = false) {
+  const key = sky + dark + getGeneration();
+  if (bgCache.has(key)) return bgCache.get(key);
+  const c = new THREE.Color(sky);
+  const top = c.clone().offsetHSL(0, 0.08, 0.06), bottom = dark ? new THREE.Color('#05080f') : c.clone().lerp(new THREE.Color('#fff8ec'), 0.55);
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+  const ctx = cv.getContext('2d'); const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, top.getStyle()); g.addColorStop(0.6, c.clone().lerp(new THREE.Color('#ffffff'), 0.25).getStyle()); g.addColorStop(1, bottom.getStyle());
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.shared = true;
+  bgCache.set(key, t);
+  return t;
+}
 
 export function createHomeScene({ spotId = 'brook' } = {}) {
-  let scene, camera, world, shadows = [];
+  let scene, camera, world, clouds, renderer, sun, shadows = [], look = new THREE.Vector3(0, -0.4, 0.9);
+  const dir = new THREE.Vector3(0, Math.sin(0.86), Math.cos(0.86)); // 見下ろす角度(約49度)
+  let dist = 24;
   return {
     profile: { mode: 'capped', fps: 30, maxDpr: 1.5 },
-    init({ renderer }) {
-      const spot = spotById(spotId);
+    init(ctx) {
+      renderer = ctx.renderer;
+      const spot = spotById(spotId); const V = spot.visual;
       scene = new THREE.Scene();
-      setSky(scene, { sky: spot.visual.sky, near: 12, far: 26 });
-      camera = new THREE.PerspectiveCamera(45, 1, 0.1, 60);
-      camera.position.set(0, 7.2, 11.5); camera.lookAt(0, 0, -1.8);
-      scene.environment = skyEnvironment(renderer, spot.visual.sky, spot.visual.ground);
-      // 日なたと日かげの差をはっきり(のっぺりさせない)
-      addLights(scene, { ground: spot.visual.ground, hemi: 0.85, sun: '#fff1d2', sunI: 1.75, sunPos: [6, 10, 4] });
-      world = diorama(spotId);
-      scene.add(world);
-      const wide = spot.diorama !== 'river';
-      const n = wide ? 2 : 1;
-      for (let i = 0; i < n; i++) { const s = fishShadow(0.8 + i * 0.5, (i % 2 ? -1 : 1) * 0.35, -0.2); scene.add(s); shadows.push(s); }
+      scene.background = backdrop(V.dark ? '#1c2c52' : V.sky, !!V.dark);
+      camera = new THREE.PerspectiveCamera(30, 1, 0.5, 80);
+      scene.environment = skyEnvironment(renderer, V.sky, V.ground);
+      scene.add(new THREE.HemisphereLight('#e4f4ff', '#a08a68', V.dark ? 0.55 : 1.0));
+      sun = new THREE.DirectionalLight(V.dark ? '#a8c0ff' : '#fff0d6', V.dark ? 1.1 : 2.1);
+      sun.position.set(-5, 11, 5);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 2, far: 30 });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+      scene.add(sun);
+      world = island(spotId); scene.add(world);
+      clouds = new THREE.Group();
+      const c = spot.diorama === 'coast' ? [0, -2] : spot.diorama === 'river' ? [0.2, 0.4] : [0, 0.4];
+      const n = spot.diorama === 'river' ? 1 : 2;
+      for (let i = 0; i < n; i++) { const s = fishShadow(0.5 + i * 0.5, (i % 2 ? -1 : 1) * 0.35, ISLAND.surf - 0.12); s.userData.c = c; scene.add(s); shadows.push(s); }
+      renderer.shadowMap.needsUpdate = true;
       return { scene, camera };
     },
+    onResize(w, h) {
+      // 島がちょうど画面幅に収まる距離にする(縦長でも横長でも)
+      const a = w / h, t = Math.tan(THREE.MathUtils.degToRad(15));
+      dist = Math.max((ISLAND.w / 2 + 0.7) / (t * a), (ISLAND.d * 0.6 + 1.8) / t);
+      renderer.shadowMap.needsUpdate = true;
+    },
     update(dt, t) {
-      const spot = spotById(spotId);
       world.userData.update(t);
-      const c = spot.diorama !== 'river' ? [0, 0.4] : [0, -0.5];
-      shadows.forEach((s) => s.userData.update(t, c[0], c[1]));
-      camera.position.y = 7.2 + Math.sin(t * 0.4) * 0.08;
-      camera.lookAt(0, 0, -1.8);
+      shadows.forEach((s) => s.userData.update(t, s.userData.c[0], s.userData.c[1]));
+      clouds.rotation.y = t * 0.02;
+      // ほんの少しだけ、ゆっくり首をふる(止まった絵に見せない)
+      const yaw = Math.sin(t * 0.12) * 0.05;
+      camera.position.set(Math.sin(yaw) * dir.z * dist, dir.y * dist + look.y, Math.cos(yaw) * dir.z * dist + look.z);
+      camera.lookAt(look);
       return true;
     },
-    dispose() {},
+    dispose() { sun?.shadow?.dispose(); }, // 影の画像を解放(戻るたびにたまらないように)
   };
 }

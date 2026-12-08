@@ -7,6 +7,8 @@ import { SPOTS, spotById } from '../../data/spots.js';
 import { levelOf, levelProgress, unlockedSpotIdsForLevel, unseenUnlockedSpotIds, nextSpotUnlock } from '../../core/levelLogic.js';
 import { GEAR, GEAR_MAX, GEAR_PRICES } from '../../data/gear.js';
 import { fmtLeft } from '../format.js';
+import { ICON } from '../icons.js';
+import { moneyPill, lvPill } from '../chrome.js';
 import * as stage3d from '../../render3d/stage3d.js';
 import { createHomeScene } from '../../render3d/scenes/homeScene.js';
 
@@ -25,27 +27,28 @@ export default {
     stage3d.mount(() => createHomeScene({ spotId: spot.id }));
 
     root.innerHTML = `
-      <section class="screen">
-        <div class="topbar">
-          <span class="money pill">💰 ${d.money.toLocaleString()} G</span>
-          <button class="icon-btn" data-act="settings" aria-label="設定">⚙️</button>
+      <section class="screen home">
+        <div class="hud">
+          ${lvPill(d.totalWaitMs)}
+          ${moneyPill(d.money)}
+          <span class="grow"></span>
+          <button class="icon-btn" data-act="settings" aria-label="設定">${ICON.settings}</button>
         </div>
-        <div class="lv-bar pill"><b>Lv.${lv}</b><span class="lv-gauge"><i style="width:${Math.round(levelProgress(d.totalWaitMs) * 100)}%"></i></span></div>
-        <div class="spot-bar">
-          <button class="arrow" data-act="prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
-          <span class="name shadow-text">${spot.name}</span>
-          <button class="arrow" data-act="next" ${idx >= open.length - 1 ? 'disabled' : ''}>›</button>
+        <div class="spot-ribbon">
+          <button class="arrow" data-act="prev" aria-label="前の釣り場" ${idx <= 0 ? 'hidden' : ''}>${ICON.prev}</button>
+          <span class="name">${spot.name}</span>
+          <button class="arrow" data-act="next" aria-label="次の釣り場" ${idx >= open.length - 1 ? 'hidden' : ''}>${ICON.next}</button>
         </div>
         <div style="flex:1"></div>
-        ${next ? `<div class="next-spot shadow-text">次の釣り場「${next.spot.name}」まで 置いてあと <b>${fmtLeft(next.inMs)}</b></div>` : ''}
-        <div class="actions" style="padding-top:0">
-          <button class="btn primary" data-act="cast">🎣 糸を垂らす</button>
-          <div class="row3">
-            <button class="btn" data-act="map">地図${unseen ? '<span class="badge">!</span>' : ''}</button>
-            <button class="btn" data-act="inv">持ち物${d.inventory.length ? `<span class="badge">${d.inventory.length}</span>` : ''}</button>
-            <button class="btn" data-act="shop">釣具屋${canUpgrade ? '<span class="badge">!</span>' : ''}</button>
-          </div>
+        ${next ? `<div class="next-chip">${ICON.hourglass}<span>${next.spot.name}まで 置いてあと <b>${fmtLeft(next.inMs)}</b></span></div>` : ''}
+        <div class="actions">
+          <button class="btn primary" data-act="cast"><span class="ico">${ICON.rod}</span>糸を垂らす</button>
         </div>
+        <nav class="dock">
+          <button class="dock-item" data-act="map">${ICON.map}地図${unseen ? '<span class="badge">!</span>' : ''}</button>
+          <button class="dock-item" data-act="inv">${ICON.bucket}持ち物${d.inventory.length ? `<span class="badge">${d.inventory.length}</span>` : ''}</button>
+          <button class="dock-item" data-act="shop">${ICON.shop}釣具屋${canUpgrade ? '<span class="badge">!</span>' : ''}</button>
+        </nav>
       </section>`;
 
     root.onclick = (e) => {

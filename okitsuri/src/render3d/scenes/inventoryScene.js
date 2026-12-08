@@ -13,11 +13,11 @@ export function createInventoryScene() {
     init({ renderer }) {
       scene = new THREE.Scene();
       scene.environment = fishEnvironment(renderer); scene.environmentIntensity = 0.6;
-      scene.background = new THREE.Color('#13283a');
+      scene.background = new THREE.Color('#d6eef0');
       // 台が画面の上 3 割に来るよう、注視点を台より下に置く
       camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
       camera.position.set(0, 1.9, 8); camera.lookAt(0, -0.35, 0);
-      addLights(scene, { sky: '#e8f6ff', ground: '#1b3650', hemi: 1.2 });
+      addLights(scene, { sky: '#ffffff', ground: '#b8a888', hemi: 1.2 });
       const ped = new THREE.Mesh(geo('cyl10', () => new THREE.CylinderGeometry(1, 1.1, 1, 10)), lambert('#a07246'));
       ped.scale.set(1.1, 0.2, 1.1); ped.position.set(0, 0.6, 0); scene.add(ped);
       const top = new THREE.Mesh(geo('cyl10', () => new THREE.CylinderGeometry(1, 1.1, 1, 10)), lambert('#4aa8c8'));

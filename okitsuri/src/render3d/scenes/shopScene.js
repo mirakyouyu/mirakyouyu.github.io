@@ -18,14 +18,15 @@ export function createShopScene({ levels = { rod: 0, bait: 0, rig: 0 }, selected
     profile: { mode: 'capped', fps: 20, maxDpr: 1.5 },
     init() {
       scene = new THREE.Scene();
-      scene.background = new THREE.Color('#2a1d14');
+      scene.background = new THREE.Color('#f1e3c8');
       camera = new THREE.PerspectiveCamera(44, 1, 0.1, 40);
       camera.position.set(0, 2.5, 6.6); camera.lookAt(0, 1.55, 0);
-      scene.add(new THREE.HemisphereLight('#fff4e4', '#3a3028', 1.3));
+      scene.add(new THREE.HemisphereLight('#fffaf0', '#a08a6a', 1.6));
+      const sun = new THREE.DirectionalLight('#fff0d6', 1.4); sun.position.set(3, 6, 5); scene.add(sun);
       light = new THREE.PointLight('#ffc27a', 5, 9, 1.6); light.position.set(-1.9, 2.6, 1.0); scene.add(light);
       const bx = geo('wallBox', () => new THREE.BoxGeometry(1, 1, 1));
-      const wall = new THREE.Mesh(bx, lambert('#6b4a30')); wall.scale.set(9, 5, 0.2); wall.position.set(0, 2, -1.2); scene.add(wall);
-      for (let i = 0; i < 7; i++) { const p = new THREE.Mesh(bx, lambert(i % 2 ? '#5e4029' : '#73502f')); p.scale.set(0.04, 5, 0.22); p.position.set(-4.2 + i * 1.4, 2, -1.1); scene.add(p); }
+      const wall = new THREE.Mesh(bx, lambert('#d9b98e')); wall.scale.set(9, 5, 0.2); wall.position.set(0, 2, -1.2); scene.add(wall);
+      for (let i = 0; i < 7; i++) { const p = new THREE.Mesh(bx, lambert(i % 2 ? '#c9a77a' : '#e2c59c')); p.scale.set(0.04, 5, 0.22); p.position.set(-4.2 + i * 1.4, 2, -1.1); scene.add(p); }
       const c = P.counter(); c.scale.set(1.5, 1, 1); c.position.set(0, 0, 0.3); scene.add(c);
       const lan = P.lantern(); lan.position.set(-1.9, 2.6, 1.0); scene.add(lan);
       for (const k of ['rod', 'bait', 'rig']) {

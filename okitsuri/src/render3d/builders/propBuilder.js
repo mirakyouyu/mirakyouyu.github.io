@@ -1,6 +1,6 @@
 // 小物のローポリ(浮き・竿・木・岩・草・睡蓮・桟橋・ランタン・カウンター・バケツ・釣具・地図のピン)
 import * as THREE from 'three';
-import { geo, lambert, standard, basic, blobShadow } from '../sharedAssets.js';
+import { geo, lambert, standard, basic, blobShadow, soft } from '../sharedAssets.js';
 
 const ico = (d = 0) => geo(`ico${d}`, () => new THREE.IcosahedronGeometry(1, d));
 const cyl = (n = 6) => geo(`cyl${n}`, () => new THREE.CylinderGeometry(1, 1, 1, n));
@@ -158,8 +158,131 @@ export function gearRig({ lv = 0 } = {}) {
 }
 // 地図のピン(島の台座+目印)
 export function mapPin({ color = '#7cb85a', locked = false } = {}) {
+  // 島の上の小さな水場(白い泡のふち)
   const g = new THREE.Group();
-  g.add(mesh(cyl(8), lambert(locked ? '#6a7480' : color), [0, 0, 0], [0.62, 0.22, 0.62]));
-  g.add(mesh(cyl(8), lambert(locked ? '#55606a' : new THREE.Color(color).multiplyScalar(0.7).getStyle()), [0, -0.16, 0], [0.55, 0.12, 0.55]));
+  g.add(mesh(cyl(20), lambert('#ffffff'), [0, -0.115, 0], [0.62, 0.02, 0.5]));
+  g.add(mesh(cyl(20), lambert(locked ? '#6a7480' : new THREE.Color(color).offsetHSL(0, 0, 0.08).getStyle()), [0, -0.1, 0], [0.55, 0.02, 0.44]));
+  return g;
+}
+
+// ---- 箱庭用:やわらかい陰影の小物(頂点色で下を暗く・上を明るく) ----
+// 形の高さに合わせて明暗の頂点色をつける(下 lo → 上 hi)
+function gradGeo(key, make, lo = 0.68, hi = 1.12) {
+  return geo(key, () => {
+    let g = make();
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox; const p = g.attributes.position;
+    const col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const k = (p.getY(i) - min.y) / (max.y - min.y || 1); const v = lo + (hi - lo) * Math.pow(k, 0.8); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  });
+}
+// でこぼこの丸(葉の塊・岩)。法線は中心から外向きにして、なめらかに見せる
+function lumpy(detail, amt, seed) {
+  const g = new THREE.IcosahedronGeometry(1, detail);
+  const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const k = 1 + amt * (Math.sin(v.x * 5.1 + seed) * Math.sin(v.y * 4.3 + seed * 2) * Math.sin(v.z * 4.7 - seed));
+    n.setXYZ(i, v.x, v.y, v.z);
+    p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+  }
+  return g;
+}
+const leafGeo = () => gradGeo('leafBlob', () => lumpy(2, 0.1, 1.3), 0.62, 1.15);
+const rockGeo = () => gradGeo('rockBlob', () => { const g = lumpy(1, 0.18, 2.1); g.scale(1, 0.7, 0.9); return g; }, 0.6, 1.1);
+const trunkGeo = () => gradGeo('trunk', () => new THREE.CylinderGeometry(0.6, 1, 1, 8), 0.55, 1.0);
+const pineGeo = () => gradGeo('pineCone', () => new THREE.ConeGeometry(1, 1, 10), 0.6, 1.12);
+const bladeGeo = () => gradGeo('blade', () => new THREE.ConeGeometry(1, 1, 3), 0.55, 1.2);
+
+export function softTree({ h = 1.8, color = '#5aa84a' } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(trunkGeo(), soft('#8a5a34'), [0, h * 0.28, 0], [0.11, h * 0.56, 0.11]));
+  const L = soft(color);
+  g.add(mesh(leafGeo(), L, [0, h * 0.78, 0], [h * 0.36, h * 0.32, h * 0.36]));
+  g.add(mesh(leafGeo(), L, [h * 0.2, h * 0.64, h * 0.1], [h * 0.25, h * 0.22, h * 0.25]));
+  g.add(mesh(leafGeo(), L, [-h * 0.19, h * 0.66, -h * 0.06], [h * 0.24, h * 0.22, h * 0.24]));
+  g.add(mesh(leafGeo(), L, [h * 0.02, h * 0.98, -h * 0.04], [h * 0.2, h * 0.17, h * 0.2]));
+  return g;
+}
+export function softPine({ h = 2, color = '#3f7d4a' } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(trunkGeo(), soft('#7a4e2e'), [0, h * 0.1, 0], [0.09, h * 0.2, 0.09]));
+  const L = soft(color);
+  for (let i = 0; i < 3; i++) g.add(mesh(pineGeo(), L, [0, h * (0.36 + i * 0.21), 0], [h * (0.3 - i * 0.07), h * (0.38 - i * 0.04), h * (0.3 - i * 0.07)]));
+  return g;
+}
+export function bush({ s = 0.5, color = '#5aa84a' } = {}) {
+  const g = new THREE.Group(); const L = soft(color);
+  g.add(mesh(leafGeo(), L, [0, s * 0.45, 0], [s * 0.7, s * 0.55, s * 0.7]));
+  g.add(mesh(leafGeo(), L, [s * 0.5, s * 0.3, s * 0.1], [s * 0.45, s * 0.38, s * 0.45]));
+  g.add(mesh(leafGeo(), L, [-s * 0.45, s * 0.28, -s * 0.1], [s * 0.42, s * 0.35, s * 0.42]));
+  return g;
+}
+export function softRock({ s = 0.4, color = '#a3a8a6', moss = false } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(rockGeo(), soft(color), [0, s * 0.3, 0], [s, s, s]));
+  if (moss) g.add(mesh(leafGeo(), soft('#6a9a4a'), [0, s * 0.62, 0], [s * 0.72, s * 0.22, s * 0.62]));
+  return g;
+}
+export function tuft({ color = '#6cb85a' } = {}) {
+  const g = new THREE.Group(); const c = new THREE.Color(color).offsetHSL(0.01, 0.05, 0.06).getStyle(); const m = soft(c);
+  for (let i = 0; i < 4; i++) { const b = mesh(bladeGeo(), m, [(i - 1.5) * 0.04, 0.09, (i % 2) * 0.03], [0.025, 0.18 + (i % 3) * 0.05, 0.025]); b.rotation.z = (i - 1.5) * 0.25; g.add(b); }
+  return g;
+}
+export function flower({ color = '#ffffff' } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(bladeGeo(), soft('#4f9a46'), [0, 0.06, 0], [0.012, 0.12, 0.012]));
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.add(mesh(ico(1), lambert(color), [Math.cos(a) * 0.035, 0.13, Math.sin(a) * 0.035], [0.03, 0.015, 0.03])); }
+  g.add(mesh(ico(1), lambert('#ffcc33'), [0, 0.135, 0], [0.02, 0.015, 0.02]));
+  return g;
+}
+export function reeds() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const h = 0.45 + i * 0.12, x = (i - 1) * 0.07;
+    g.add(mesh(bladeGeo(), soft('#5f9a48'), [x, h / 2, (i % 2) * 0.05], [0.015, h, 0.015]));
+    g.add(mesh(cyl(6), lambert('#7a5232'), [x, h * 0.82, (i % 2) * 0.05], [0.025, 0.12, 0.025]));
+  }
+  return g;
+}
+export function mountain({ h = 3, s = 1.8, color = '#7f97a8' } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(gradGeo('mtn', () => new THREE.ConeGeometry(1, 1, 9), 0.6, 1.05), soft(color), [0, h / 2, 0], [s, h, s]));
+  g.add(mesh(gradGeo('mtnCap', () => new THREE.ConeGeometry(1, 1, 9), 0.85, 1.1), soft('#f4f8fb'), [0, h * 0.86, 0], [s * 0.3, h * 0.29, s * 0.3]));
+  return g;
+}
+export function crystalRock({ s = 0.6, color = '#b8a8d8' } = {}) {
+  const g = softRock({ s, color });
+  const c = lambert('#e8d8ff', { emissive: '#8a6ad8', emissiveIntensity: 0.5 });
+  for (let i = 0; i < 3; i++) { const k = mesh(cone(5), c, [(i - 1) * s * 0.25, s * 0.75, 0], [s * 0.14, s * (0.7 - Math.abs(i - 1) * 0.25), s * 0.14]); k.rotation.z = (i - 1) * 0.3; g.add(k); }
+  return g;
+}
+export function shell() {
+  const g = new THREE.Group();
+  g.add(mesh(gradGeo('shell', () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.8, 1.1), soft('#ffd8d0'), [0, 0, 0], [0.08, 0.04, 0.07]));
+  return g;
+}
+// 小舟:上から見ても舟とわかるように、へさき・ふち・腰かけ板をはっきり
+export function boat({ color = '#a8743e' } = {}) {
+  const g = new THREE.Group();
+  const outline = new THREE.Shape();
+  outline.moveTo(0, 1.55); outline.quadraticCurveTo(0.62, 0.9, 0.6, -0.2); outline.quadraticCurveTo(0.58, -1.2, 0.4, -1.25); outline.lineTo(-0.4, -1.25); outline.quadraticCurveTo(-0.58, -1.2, -0.6, -0.2); outline.quadraticCurveTo(-0.62, 0.9, 0, 1.55);
+  const hull = geo('boatHull2', () => { const e = new THREE.ExtrudeGeometry(outline, { depth: 0.42, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }); e.rotateX(Math.PI / 2); e.translate(0, 0.42, 0); e.scale(1, 1, -1); return e; });
+  const inner = geo('boatInner', () => { const sh = new THREE.Shape(outline.getPoints(24).map((p) => new THREE.Vector2(p.x * 0.82, p.y * 0.86 - 0.04))); const e = new THREE.ShapeGeometry(sh); e.rotateX(-Math.PI / 2); e.scale(1, 1, 1); return e; });
+  const c = new THREE.Color(color);
+  g.add(mesh(hull, lambert(color)));
+  g.add(mesh(inner, lambert(c.clone().multiplyScalar(0.62).getStyle()), [0, 0.47, 0]));
+  g.add(mesh(box(), lambert(c.clone().offsetHSL(0, 0, 0.1).getStyle()), [0, 0.5, 0.35], [1.0, 0.06, 0.22]));
+  g.add(mesh(box(), lambert(c.clone().offsetHSL(0, 0, 0.1).getStyle()), [0, 0.5, -0.65], [0.95, 0.06, 0.22]));
+  g.add(mesh(box(), lambert('#e9e2d0'), [0, 0.47, 0], [1.26, 0.03, 0.06]));
+  return g;
+}
+export function glowDot(color) { return mesh(ico(1), basic(color), [0, 0, 0], [0.07, 0.07, 0.07]); }
+export function buoy() {
+  const g = new THREE.Group();
+  g.add(mesh(ico(1), lambert('#e8503a'), [0, 0.08, 0], [0.16, 0.14, 0.16]));
+  g.add(mesh(cyl(8), lambert('#f4efe4'), [0, 0.22, 0], [0.05, 0.16, 0.05]));
   return g;
 }

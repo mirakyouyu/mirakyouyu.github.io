@@ -5,7 +5,8 @@ import * as fx from '../particles.js';
 import { go } from '../router.js';
 import { fishById, fishOfSpot } from '../../data/fish.js';
 import { SPOTS, spotById } from '../../data/spots.js';
-import { stars } from '../art.js';
+import { ICON, starRow as stars } from '../icons.js';
+import { topbar, moneyPill } from '../chrome.js';
 import { VARIANTS } from '../../data/variants.js';
 import { fmtOdds } from '../format.js';
 import { levelOf, unlockedSpotIdsForLevel } from '../../core/levelLogic.js';
@@ -23,7 +24,7 @@ function thumb(fishId, silhouette = false, variant = 'normal') {
   const url = thumbs.get(fishId, silhouette, (u) => {
     document.querySelectorAll(`img[data-thumb="${key}"]`).forEach((img) => { img.src = u; });
   }, variant);
-  const color = silhouette ? '#0d1c28' : fishById(fishId).visual.color;
+  const color = silhouette ? '#cbd6dc' : fishById(fishId).visual.color;
   const ph = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="2.5" fill="${color}"/></svg>`)}`;
   return `<img class="thumb" data-thumb="${key}" src="${url || ph}" alt="">`;
 }
@@ -54,33 +55,33 @@ function render(root) {
       const special = f.variant && f.variant !== 'normal';
       return `<div class="list-item ${sel ? 'sel' : ''}" data-pick="${f.uid}">${thumb(f.fishId, false, f.variant || 'normal')}
         <div class="meta"><b>${v.prefix}${m.name}</b> ${stars(f.rarity)}${special ? ` <span class="vbadge v-${f.variant}">${v.name}</span>` : ''}<br>${f.sizeCm.toFixed(1)} cm ・ ${spotById(f.spotId).name}${f.oddsX ? ` ・ <span class="odds">${fmtOdds(f.oddsX)}</span>` : ''}</div>
-        <button class="sell" data-sell="${f.uid}">売る ${f.price.toLocaleString()}G</button></div>`;
-    }).join('') : '<div class="empty">持ち物は空っぽ<br>釣った魚はここに入るよ</div>';
+        <button class="sell" data-sell="${f.uid}">${ICON.coin}${f.price.toLocaleString()}</button></div>`;
+    }).join('') : `<div class="empty">${ICON.bucket}持ち物は空っぽ<br>釣った魚はここに入るよ</div>`;
   } else {
     const open = unlockedSpotIdsForLevel(levelOf(d.totalWaitMs));
     body = SPOTS.map((s) => {
-      if (!open.includes(s.id)) return `<div class="dex-spot locked">🔒 ${s.name}(Lv.${s.unlockLevel}で開く)</div>`;
+      if (!open.includes(s.id)) return `<div class="dex-spot locked">${ICON.lock}${s.name}<span class="cnt">Lv.${s.unlockLevel}で開く</span></div>`;
       const list = fishOfSpot(s.id);
       const found = list.filter((f) => d.encyclopedia[f.id]).length;
-      return `<div class="dex-spot">${s.name}(${found} / ${list.length})</div><div class="dex-grid">${list.map((f) => {
+      return `<div class="dex-spot">${s.name}<span class="gauge"><i style="width:${Math.round(found / list.length * 100)}%"></i></span><span class="cnt">${found} / ${list.length}</span></div><div class="dex-grid">${list.map((f) => {
         const e = d.encyclopedia[f.id];
         const sel = selected?.kind === 'dex' && selected.fishId === f.id ? 'sel' : '';
         const vs = e?.variants || {};
         const rare = Math.max(0, ...Object.values(vs).map((x) => x.rarestOddsX || 0));
         const chips = ['giant', 'shiny', 'gold'].map((k) => `<span class="vchip v-${k} ${vs[k] ? 'on' : ''}" title="${VARIANTS[k].name}">${VARIANTS[k].name[0]}</span>`).join('');
-        return e ? `<div class="dex-cell ${sel}" data-dex="${f.id}">${thumb(f.id)}<b>${f.name}</b>${stars(f.rarity)}<br>${e.count}匹 ・ 最大 ${e.maxSizeCm.toFixed(1)}cm<div class="vchips">${chips}</div>${rare ? `<span class="odds">最珍 ${fmtOdds(rare)}</span>` : ''}</div>`
+        void rare; return e ? `<div class="dex-cell r-c${f.rarity} ${sel}" data-dex="${f.id}">${thumb(f.id)}<b>${f.name}</b>${stars(f.rarity)}<br>最大 ${e.maxSizeCm.toFixed(1)}cm<div class="vchips">${chips}</div></div>`
           : `<div class="dex-cell unknown ${sel}" data-dex="${f.id}">${thumb(f.id, true)}<b>???</b>${stars(f.rarity)}</div>`;
       }).join('')}</div>`;
     }).join('');
   }
   root.innerHTML = `
     <section class="screen">
-      <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title shadow-text">持ち物・図鑑</span><span class="money pill">💰 ${d.money.toLocaleString()} G</span></div>
+      ${topbar('持ち物・図鑑', moneyPill(d.money))}
       <div class="inv-view" id="i-view"></div>
-      <div class="panel inv-panel">
-        <div class="tabs"><button data-tab="inv" class="${tab === 'inv' ? 'on' : ''}">持ち物(${d.inventory.length})</button><button data-tab="dex" class="${tab === 'dex' ? 'on' : ''}">図鑑</button></div>
+      <div class="sheet inv-panel">
+        <div class="tabs"><button data-tab="inv" class="${tab === 'inv' ? 'on' : ''}">持ち物(${d.inventory.length})</button><button data-tab="dex" class="${tab === 'dex' ? 'on' : ''}">図鑑(${Object.keys(d.encyclopedia).length})</button></div>
         <div class="content">${body}</div>
-        ${tab === 'inv' && d.inventory.length ? `<div class="actions"><button class="btn good" data-act="sellall">すべて売る(+${total.toLocaleString()} G)</button></div>` : ''}
+        ${tab === 'inv' && d.inventory.length >= 2 ? `<div class="actions"><button class="btn good" data-act="sellall"><span class="ico">${ICON.coin}</span>すべて売る +${total.toLocaleString()} G</button></div>` : ''}
       </div>
     </section>`;
   const view = root.querySelector('#i-view');

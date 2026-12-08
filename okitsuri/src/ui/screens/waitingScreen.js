@@ -20,7 +20,7 @@ import { fmt, fmtLeft } from '../format.js';
 import { levelOf, nextLevelInMs } from '../../core/levelLogic.js';
 import { MIN_CATCH_MS } from '../../data/rarityTable.js';
 
-const WAKE_LABEL = { wakelock: '画面消灯防止 ON', video: '画面消灯防止 ON(互換モード)', off: '', failed: '' };
+const WAKE_LABEL = { wakelock: '', video: '', off: '', failed: '' }; // 正常なときは何も出さない(静けさ優先)
 const WAKE_FAIL = '画面が自動で消えると竿が上がってしまいます。自動ロックをオフにしてください。';
 
 // 裏に回った瞬間は清算だけ(演出は鳴らさない)。戻ってきたら結果画面へ
@@ -41,13 +41,14 @@ export default {
     root.innerHTML = `
       <section class="screen waiting" id="waiting">
         <div class="info">
-          <div class="elapsed" id="w-el">00:00</div>
+          <div class="ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/><circle class="bar" id="w-ring" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
+          <div class="elapsed" id="w-el">00:00</div></div>
           <div class="tier" id="w-tier"></div>
           <div class="next" id="w-next"></div>
           <div class="next lv" id="w-lv"></div>
           <div class="warn" id="w-warn" hidden></div>
         </div>
-        <div class="hint">スマホを置いて、そのまま待とう<br>画面にさわるか、アプリを離れると竿を上げます<div class="wake" id="w-wake"></div></div>
+        <div class="hint" id="w-hint">スマホを置いて、そのまま待とう<br>画面にさわるか、アプリを離れると竿を上げます<div class="wake" id="w-wake"></div></div>
       </section>`;
 
     const el = root.querySelector('#w-el'); const tier = root.querySelector('#w-tier'); const next = root.querySelector('#w-next'); const warn = root.querySelector('#w-warn'); const lvEl = root.querySelector('#w-lv');
@@ -59,6 +60,8 @@ export default {
       const max = maxRarityOfTier(i);
       tier.textContent = `いま:${TIERS[i].label}${max ? `(★${max}まで)` : ''}`;
       const left = nextTierInMs(ms);
+      const ringEl = root.querySelector('#w-ring');
+      if (ringEl) { const from = TIERS[i].fromMin * 60000; const k = left == null ? 1 : (ms - from) / (ms - from + left); ringEl.style.strokeDashoffset = String(289 * (1 - Math.min(1, Math.max(0, k)))); }
       next.textContent = left == null ? 'これ以上ない静けさ' : (i === 0 ? `あと ${Math.ceil(left / 1000)}秒で 魚が寄ってくる` : `次の段階まで あと ${fmtLeft(left)}`);
       // レベル:1分を超えたら、今回の時間も足して数える
       const total = state.get().totalWaitMs + (ms >= MIN_CATCH_MS ? ms : 0);
@@ -73,6 +76,7 @@ export default {
     };
     render();
     timer = setInterval(render, 1000);
+    setTimeout(() => root.querySelector('#w-hint')?.classList.add('calm'), 8000);
     offWake = wakeLock.onChange(render);
     window.addEventListener('okitsuri:tick', render);
     renderRef = render;

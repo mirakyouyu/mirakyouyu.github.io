@@ -8,6 +8,8 @@ import { fishOfSpot } from '../../data/fish.js';
 import { LEVELS } from '../../data/levels.js';
 import { levelOf, unlockedSpotIdsForLevel, unseenUnlockedSpotIds } from '../../core/levelLogic.js';
 import { fmtLeft } from '../format.js';
+import { ICON } from '../icons.js';
+import { topbar } from '../chrome.js';
 import * as stage3d from '../../render3d/stage3d.js';
 import { createMapScene } from '../../render3d/scenes/mapScene.js';
 
@@ -23,8 +25,8 @@ function card(root) {
   const el = root.querySelector('#m-card');
   el.innerHTML = open
     ? `<div class="name">${s.name}</div><div class="desc">図鑑 ${found} / ${list.length} ・ ★1の売値 ${s.basePrice}G</div>
-       ${d.currentSpotId === s.id ? '<button class="btn" data-act="home">ここで釣る(いまの釣り場)</button>' : '<button class="btn primary" data-act="goto">ここへ行く</button>'}`
-    : `<div class="name">🔒 ${s.name}</div><div class="desc">Lv.${s.unlockLevel}で開く ・ 置いてあと <b>${fmtLeft(LEVELS[s.unlockLevel - 1].minutes * 60000 - d.totalWaitMs)}</b></div>`;
+       ${d.currentSpotId === s.id ? '<button class="btn" data-act="home">ここで釣る(いまの釣り場)</button>' : `<button class="btn primary" data-act="goto">ここへ行く</button>`}`
+    : `<div class="name">${ICON.lock}${s.name}</div><div class="desc">Lv.${s.unlockLevel}で開く ・ 置いてあと <b>${fmtLeft(LEVELS[s.unlockLevel - 1].minutes * 60000 - d.totalWaitMs)}</b></div>`;
 }
 
 export default {
@@ -36,10 +38,10 @@ export default {
     scene3d = stage3d.mount(() => createMapScene({ unlockedIds: unlockedSpotIdsForLevel(lv), hiddenIds: unseen, currentId: d.currentSpotId }));
     root.innerHTML = `
       <section class="screen map">
-        <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title shadow-text">地図</span><span class="pill">Lv.${lv}</span></div>
+        ${topbar('地図', '')}
         <div class="map-stage" id="m-stage"></div>
-        <div class="map-banner shadow-text" id="m-banner" hidden></div>
-        <div class="panel map-card" id="m-card"></div>
+        <div class="map-banner" id="m-banner" hidden></div>
+        <div class="map-card" id="m-card"></div>
       </section>`;
     card(root);
 
@@ -50,7 +52,7 @@ export default {
       card(root);
     };
     if (unseen.length) {
-      root.querySelector('#m-card').innerHTML = '<div class="desc">タップで飛ばす</div>';
+      root.querySelector('#m-card').innerHTML = '<span class="skip-pill">タップでスキップ</span>';
       seTimer = setTimeout(() => { sound.play('unlock_spot'); haptics.vibrate([20, 40, 20]); }, 400);
       scene3d?.playUnlock(unseen, done);
     }

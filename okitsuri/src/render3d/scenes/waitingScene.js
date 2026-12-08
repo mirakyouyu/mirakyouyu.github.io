@@ -15,7 +15,7 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       scene.background = new THREE.Color('#040a10');
       scene.fog = new THREE.Fog('#040a10', 6, 16);
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
-      camera.position.set(0, 3.0, 5.4); camera.lookAt(0, -0.3, 0);
+      camera.position.set(0, 3.0, 5.4); camera.lookAt(0, 0.5, -0.3);
       scene.add(new THREE.HemisphereLight('#2a4466', '#050a10', 0.65));
       const moon = new THREE.DirectionalLight('#6a8fc0', 0.55); moon.position.set(-3, 7, -8); scene.add(moon);
 
@@ -23,7 +23,7 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       scene.add(wat);
       bob = acquire('prop', 'bobber'); bob.position.set(0, 0, 0.4); bob.scale.setScalar(1.1); scene.add(bob);
       // 浮きのまわりだけほんのり明るく(月明かりの映り込み)
-      const glow = new THREE.PointLight('#8fb4e0', 2.2, 3, 1.5); glow.position.set(0.3, 1.0, 1.2); scene.add(glow);
+      const glow = new THREE.PointLight('#8fb4e0', 2.2, 3, 1.5); glow.position.set(0.2, 0.7, 0.1); scene.add(glow);
       // 釣り糸と竿先
       const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.66, 0.4), new THREE.Vector3(1.4, 3.2, 5.2)]);
       line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#5a7080', transparent: true, opacity: 0.6 }));

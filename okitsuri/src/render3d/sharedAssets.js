@@ -18,6 +18,12 @@ export function lambert(color, opts = {}) {
   if (!matCache.has(key)) matCache.set(key, markShared(new THREE.MeshLambertMaterial({ color, flatShading: true, ...opts })));
   return matCache.get(key);
 }
+// 頂点色で明暗をつける素材(なめらかな陰影・箱庭用)。形に color の頂点色が必要
+export function soft(color, opts = {}) {
+  const key = `soft:${color}:${JSON.stringify(opts)}`;
+  if (!matCache.has(key)) matCache.set(key, markShared(new THREE.MeshLambertMaterial({ color, vertexColors: true, ...opts })));
+  return matCache.get(key);
+}
 export function standard(color, opts = {}) {
   const key = `s:${color}:${JSON.stringify(opts)}`;
   if (!matCache.has(key)) matCache.set(key, markShared(new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.35, metalness: 0.45, ...opts })));
