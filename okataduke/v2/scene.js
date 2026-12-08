@@ -447,7 +447,7 @@
           id: 'kitchen',
           name: 'kitchen',
           x0: 0.2, y0: 0.3, x1: 2.0, y1: 6.8, h0: 0, h1: 1.55,
-          surfaces: [{ name: 'kitchen', x0: 0.2, y0: 0.3, x1: 2.0, y1: 6.8, h: 1.55, margin: 0.35 }],
+          surfaces: [{ name: 'kitchen', x0: 0.5, y0: 2.4, x1: 2.0, y1: 6.8, h: 1.55, margin: 0.45 }],
           render() {
             let s = floorShadow(0.2, 0.3, 2.0, 6.8, 0, 0.14);
             // キャビネット本体
@@ -515,7 +515,7 @@
           id: 'chair1',
           name: 'chair1',
           x0: 5.4, y0: 3.1, x1: 6.8, y1: 4.2, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair1', x0: 5.4, y0: 3.1, x1: 6.8, y1: 4.2, h: 0.85, margin: 0.3 }],
+          surfaces: [{ name: 'chair1', x0: 5.5, y0: 3.45, x1: 6.7, y1: 4.2, h: 0.85, margin: 0.3 }],
           render() {
             let s = floorShadow(5.4, 3.1, 6.8, 4.2, 0, 0.1);
             // 脚4本
@@ -533,7 +533,7 @@
           id: 'table',
           name: 'dining_table',
           x0: 4.5, y0: 4.4, x1: 7.7, y1: 7.0, h0: 0, h1: 1.3,
-          surfaces: [{ name: 'dining_table', x0: 4.5, y0: 4.4, x1: 7.7, y1: 7.0, h: 1.3, margin: 0.4 }],
+          surfaces: [{ name: 'dining_table', x0: 4.5, y0: 4.4, x1: 7.7, y1: 7.0, h: 1.3, margin: 0.6 }],
           render() {
             let s = floorShadow(4.5, 4.4, 7.7, 7.0, 0, 0.18);
             // 脚4本
@@ -551,7 +551,7 @@
           id: 'chair2',
           name: 'chair2',
           x0: 5.4, y0: 7.2, x1: 6.8, y1: 8.3, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair2', x0: 5.4, y0: 7.2, x1: 6.8, y1: 8.3, h: 0.85, margin: 0.3 }],
+          surfaces: [{ name: 'chair2', x0: 5.5, y0: 7.2, x1: 6.7, y1: 7.95, h: 0.85, margin: 0.3 }],
           render() {
             let s = floorShadow(5.4, 7.2, 6.8, 8.3, 0, 0.1);
             for (const [lx, ly] of [[5.5, 7.3], [6.55, 7.3], [5.5, 8.05], [6.55, 8.05]]) {
@@ -605,7 +605,7 @@
           id: 'bed',
           name: 'bed',
           x0: 0.2, y0: 0.3, x1: 3.6, y1: 2.7, h0: 0, h1: 1.05,
-          surfaces: [{ name: 'bed', x0: 0.4, y0: 0.4, x1: 3.5, y1: 2.6, h: 1.05, margin: 0.38 }],
+          surfaces: [{ name: 'bed', x0: 0.7, y0: 0.5, x1: 3.0, y1: 2.5, h: 1.05, margin: 0.35 }],
           render() {
             let s = floorShadow(0.2, 0.3, 3.6, 2.7, 0, 0.16);
             // ヘッドボード（左壁側 x: 0.2..0.45）
@@ -624,7 +624,7 @@
           id: 'desk',
           name: 'desk',
           x0: 5.0, y0: 0.2, x1: 8.0, y1: 2.0, h0: 0, h1: 1.35,
-          surfaces: [{ name: 'desk', x0: 5.0, y0: 0.2, x1: 8.0, y1: 2.0, h: 1.35, margin: 0.38 }],
+          surfaces: [{ name: 'desk', x0: 5.0, y0: 0.2, x1: 8.0, y1: 2.0, h: 1.35, margin: 0.55 }],
           render() {
             let s = floorShadow(5.0, 0.2, 8.0, 2.0, 0, 0.14);
             // 左脚パネル
@@ -644,7 +644,7 @@
           id: 'chair',
           name: 'desk_chair',
           x0: 5.9, y0: 2.2, x1: 7.1, y1: 3.4, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair', x0: 5.9, y0: 2.2, x1: 7.1, y1: 3.4, h: 0.85, margin: 0.28 }],
+          surfaces: [{ name: 'chair', x0: 6.0, y0: 2.2, x1: 7.0, y1: 3.1, h: 0.85, margin: 0.28 }],
           render() {
             let s = floorShadow(5.9, 2.2, 7.1, 3.4, 0, 0.1);
             for (const [lx, ly] of [[6.0, 2.3], [6.85, 2.3], [6.0, 3.15], [6.85, 3.15]]) {
@@ -965,7 +965,7 @@
       `<line x1="${webCenter.sx}" y1="${webCenter.sy}" x2="${webCenter.sx}" y2="${webCenter.sy + 42}"/>` +
       `<line x1="${webCenter.sx}" y1="${webCenter.sy}" x2="${webCenter.sx + 44}" y2="${webCenter.sy + 24}"/>` +
       `</g>`;
-    marks.push({ threshold: 0.72, svg: webSvg });
+    // クモの巣は3Dの部屋と画風が合わないので出さない（Neonレビュー）
 
     return marks;
   }
@@ -1050,12 +1050,12 @@
       .okt-item-shadow {
         position: absolute;
         left: 50%;
-        bottom: 6%;
-        width: 66%;
-        height: 22%;
+        bottom: 3%;
+        width: 86%;
+        height: 18%;
         transform: translateX(-50%);
         border-radius: 50%;
-        background: rgba(74, 58, 44, 0.2);
+        background: radial-gradient(ellipse, rgba(74,46,30,0.42) 0%, rgba(74,46,30,0.28) 55%, rgba(74,46,30,0) 72%);
         pointer-events: none;
       }
       .okt-item-bounce {

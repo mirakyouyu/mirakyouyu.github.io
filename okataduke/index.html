@@ -115,6 +115,18 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 .slot.last{background:#ffb1a3;border-color:#d9402e}
 .btn{border-color:#8a4b0c;background:linear-gradient(#fff,#f3ece1);box-shadow:inset 0 -3px 0 rgba(0,0,0,.08),0 3px 0 #8a4b0c}
 .panel{border-color:#17544e;box-shadow:inset 0 3px 0 #fff,0 5px 0 #17544e,0 10px 24px rgba(0,0,0,.25)}
+
+/* 箱の口と宝箱 */
+.bk .body:after{content:'';position:absolute;left:10%;right:10%;top:3px;height:12px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#0f4842 0 55%,rgba(15,72,66,0) 72%);pointer-events:none}
+.bk.locked .body:after{display:none}
+.bk.locked .rim{display:none}
+.bk.locked .body{border-radius:14px 14px 18px 18px;top:6px;background:linear-gradient(#c98a4a,#a86a33);box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -8px 0 rgba(90,45,10,.35),0 4px 0 #5a3214,0 7px 10px rgba(0,0,0,.18);border-color:#5a3214;justify-content:flex-end;padding-bottom:8px}
+.bk.locked .lid{position:absolute;left:-3px;right:-3px;top:-3px;height:42%;border:3px solid #5a3214;border-radius:16px 16px 6px 6px;background:linear-gradient(#e0a560,#bb7b3c);box-shadow:inset 0 3px 0 rgba(255,255,255,.45);}
+.bk.locked .lid:before,.bk.locked .lid:after{content:'';position:absolute;top:-3px;bottom:-3px;width:10px;background:linear-gradient(#ffe68a,#f0a21c);border-left:2px solid #8a4b0c;border-right:2px solid #8a4b0c}
+.bk.locked .lid:before{left:16%}.bk.locked .lid:after{right:16%}
+.bk.locked .keyhole{position:absolute;left:50%;top:calc(42% - 14px);transform:translateX(-50%);width:26px;height:28px;border-radius:7px;background:linear-gradient(#ffe68a,#f0a21c);border:2px solid #8a4b0c;box-shadow:0 2px 0 #8a4b0c}
+.bk.locked .keyhole:before{content:'';position:absolute;left:50%;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#4a2a0a}
+.bk.locked .keyhole:after{content:'';position:absolute;left:50%;top:12px;margin-left:-2.5px;border-left:2.5px solid transparent;border-right:2.5px solid transparent;border-bottom:9px solid #4a2a0a;width:0}
 </style>
 </head>
 <body>
@@ -169,9 +181,9 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 
 function stageParams(r,s){
   return {
-    baskets: [4,6,7,8,9][s] + r,          // お題の数＝種類の数（同じ種類は1回だけ）→ お題の物 21〜91個
-    decoyRate: [.30,.32,.35,.36,.38][s],   // 全体に対するおとりの割合
-    piles:   [12,18,24,30,36][s] + r*3,      // 山の数（多いほど部屋じゅうに散らばる）
+    baskets: [5,6,7,8,9][s] + r,          // お題の数＝種類の数（同じ種類は1回だけ）→ お題の物 21〜91個
+    decoyRate: [.40,.38,.38,.39,.40][s],   // 全体に対するおとりの割合
+    piles:   [18,24,30,36,42][s] + r*3,      // 山の数（多いほど部屋じゅうに散らばる）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -271,7 +283,7 @@ function genLevel(scene, r, s, variant){
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? 0.9 : 0.35;
+      const jit = c.surface==='floor' ? 0.9 : 0.12;
       const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
       items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.9+rnd()*0.2),rot:rnd()*30-15,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
     }
@@ -297,7 +309,7 @@ function genLevel(scene, r, s, variant){
     for(let d=0, pi=0; d<nDecoy; pi++){
       const type=pool[pi%pool.length], cnt=ITEMS[type].decoy?1+Math.floor(rnd()*3):1+Math.floor(rnd()*2);
       for(let c=0;c<cnt&&d<nDecoy;c++,d++){
-        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.6:0.25;
+        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.6:0.1;
         const it={id:items.length,type,decoy:true,gx:sp.gx+(rnd()*2-1)*jit,gy:sp.gy+(rnd()*2-1)*jit,h:sp.h,size:BASE*(0.9+rnd()*0.2)*ITEMS[type].size,rot:rnd()*30-15,v:Math.floor(rnd()*nVar(type)),flip:rnd()<0.5?1:0,z:0};
         const f=scene.itemFootprint(it); let zmin=(it.gx+it.gy)*10+it.h*30;
         for(let j=0;j<n;j++){ const B=fpT[j]; if(Math.hypot(f.cx-B.cx,f.cy-B.cy)<(f.r+B.r)*0.75) zmin=Math.min(zmin, items[j].z-1-rnd()); }
@@ -363,7 +375,7 @@ function startStage(r,s,variant){ clearLabels();
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
-  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:Math.max(250, $('tray').getBoundingClientRect().bottom||0), initialZoom:3.5, initialYOffset:-600, bottomCut:210, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
+  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:Math.max(250, $('tray').getBoundingClientRect().bottom||0), initialZoom:3.2, initialYOffset:-600, bottomCut:210, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
   const level=genLevel(scene,r,s,variant);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
@@ -394,7 +406,7 @@ function returnFromTray(n){
 function later(fn,ms){ const run=G&&G.run; const id=setTimeout(()=>{ if(G&&G.run===run) fn(); },ms); if(G) G.timers.push(id); return id; }
 function basketInner(k){
   const a=G.view.active[k];
-  if (a==='L') return `<div class="rim"></div><div class="body"><div class="name">🔒</div><button class="unlock" data-k="${k}">解放 <span class="ad">🎬</span></button></div>`;
+  if (a==='L') return `<div class="rim"></div><div class="body"><div class="lid"></div><div class="keyhole"></div><button class="unlock" data-k="${k}">解放 <span class="ad">🎬</span></button></div>`;
   if (!a) return `<div class="rim"></div><div class="body"></div>`;
   const sp=G.level.specs[a.spec];
   return `<button class="tab" data-fill="${k}">補充 <span class="ad">🎬</span></button><div class="rim"></div><div class="body"><div class="name">${sp.name}</div><div class="cnt">${a.got}/${NEED}</div></div>`;

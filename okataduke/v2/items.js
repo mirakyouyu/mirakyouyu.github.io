@@ -24,13 +24,13 @@ window.OKT_ITEMS = {
   frypan:    {name:'フライパン', mat:'metal',   size:1.35, variants:[0]},
   // 子ども部屋
   randoseru: {name:'ランドセル', mat:'leather', size:1.35, variants:[0,220,300]},
-  enpitsu:   {name:'えんぴつ',   mat:'wood',    size:0.72, variants:[0,120,250]},
+  enpitsu:   {name:'えんぴつ',   mat:'wood',    size:0.55, variants:[0,120,250]},
   note:      {name:'ノート',     mat:'paper',   size:1.0, variants:[0,100,300]},
   keshigomu: {name:'けしゴム',   mat:'rubber',  size:0.72,  variants:[0,150]},
   kendama:   {name:'けん玉',     mat:'wood',    size:1.0, variants:[0,120,220]},
   kuma:      {name:'ぬいぐるみ', mat:'cloth',   size:1.0,  variants:[0,40]},
   kutsushita:{name:'くつした',   mat:'cloth',   size:0.72,  variants:[0,130,250]},
-  ball:      {name:'ボール',     mat:'rubber',  size:1.0,  variants:[0,90,200]},
+  ball:      {name:'ボール',     mat:'rubber',  size:0.7,  variants:[0,90,200]},
   crayon:    {name:'クレヨン',   mat:'paper',   size:0.72,  variants:[0,120,240]},
   ehon:      {name:'えほん',     mat:'paper',   size:1.0,  variants:[0,90,200]},
   // おとり（どの部屋にも出る日用品。お題にはならない）
