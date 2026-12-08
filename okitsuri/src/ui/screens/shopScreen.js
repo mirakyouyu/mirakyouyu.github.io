@@ -4,13 +4,18 @@ import * as haptics from '../../platform/haptics.js';
 import * as fx from '../particles.js';
 import { go } from '../router.js';
 import { TOOLS, OBSTACLES } from '../../data/items.js';
+import * as stage3d from '../../render3d/stage3d.js';
+import { createShopScene } from '../../render3d/scenes/shopScene.js';
+
+let scene3d = null;
 
 function render(root) {
   const d = state.get();
   root.innerHTML = `
     <section class="screen">
-      <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title">道具屋</span><span class="money">💰 ${d.money.toLocaleString()} G</span></div>
-      <div class="content">${TOOLS.map((t) => {
+      <div class="topbar"><button class="icon-btn" data-act="back">‹</button><span class="title shadow-text">道具屋</span><span class="money pill">💰 ${d.money.toLocaleString()} G</span></div>
+      <div style="flex:1"></div>
+      <div class="panel shop-panel">${TOOLS.map((t) => {
         const owned = d.ownedToolIds.includes(t.id);
         const obs = OBSTACLES.find((o) => o.toolId === t.id);
         const cleared = obs && d.clearedObstacleIds.includes(obs.id);
@@ -26,6 +31,7 @@ function render(root) {
 
 export default {
   enter(root) {
+    scene3d = stage3d.mount(() => createShopScene({ owned: state.get().ownedToolIds.includes('axe') }));
     render(root);
     root.onclick = (e) => {
       const t = e.target.closest('[data-act],[data-buy],[data-go]');
@@ -37,10 +43,11 @@ export default {
       if (!tool || state.get().money < tool.price) return;
       state.update((d) => { d.money -= tool.price; d.ownedToolIds.push(tool.id); });
       sound.play('buy'); haptics.vibrate([20, 30, 20]);
+      scene3d?.playBuyEffect();
       const b = t.getBoundingClientRect();
       fx.burst(b.left + b.width / 2, b.top + b.height / 2, { count: 24, colors: ['#ffcc4d', '#fff', '#7fd1a0'], shape: 'spark', speed: 5, gravity: .15 });
       render(root);
     };
   },
-  leave() { document.getElementById('app').onclick = null; },
+  leave() { scene3d = null; document.getElementById('app').onclick = null; },
 };

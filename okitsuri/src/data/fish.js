@@ -1,5 +1,7 @@
 // 魚マスタ(仮)。size は [最小cm, 最大cm]。
-const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color } });
+// visual はローポリの組み立てレシピ(neon 設計)。glb を指定すれば将来そちらを読む。
+import { FISH_LOOKS } from './fishLooks.js';
+const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color, ...FISH_LOOKS[id], glb: null } });
 
 export const FISH = [
   F('medaka', 'brook', 1, 'メダカ', 3, 5, '#c9b78a'),

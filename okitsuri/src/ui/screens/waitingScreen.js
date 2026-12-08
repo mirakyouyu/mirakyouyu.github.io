@@ -6,7 +6,8 @@ import * as sound from '../../platform/sound.js';
 import { go } from '../router.js';
 import { TIERS } from '../../data/rarityTable.js';
 import { tierIndex, nextTierInMs, maxRarityOfTier } from '../../core/fishingLogic.js';
-import { bobberSvg } from '../art.js';
+import * as stage3d from '../../render3d/stage3d.js';
+import { createWaitingScene } from '../../render3d/scenes/waitingScene.js';
 
 const TAP_GUARD_MS = 1000; // 開始1秒以内のタップは無視
 let timer = null;
@@ -38,6 +39,7 @@ export default {
   enter(root) {
     if (!session.isFishing()) { go(state.get().pendingResult ? 'result' : 'home'); return; }
     enteredAt = performance.now();
+    const scene3d = stage3d.mount(() => createWaitingScene({ spotId: state.get().activeSession?.spotId }));
     root.innerHTML = `
       <section class="screen waiting" id="waiting">
         <div class="info">
@@ -46,7 +48,6 @@ export default {
           <div class="next" id="w-next"></div>
           <div class="warn" id="w-warn" hidden></div>
         </div>
-        <div class="pond"><div class="ripple"></div><div class="ripple r2"></div>${bobberSvg()}</div>
         <div class="hint">スマホを置いて、そのまま待とう<br>画面にさわるか、アプリを離れると竿を上げます<div class="wake" id="w-wake"></div></div>
       </section>`;
 
@@ -55,6 +56,7 @@ export default {
       const ms = clock.elapsedMs();
       el.textContent = fmt(ms);
       const i = tierIndex(ms);
+      scene3d?.setTier(i);
       const max = maxRarityOfTier(i);
       tier.textContent = `いま:${TIERS[i].label}${max ? `(★${max}まで)` : ''}`;
       const left = nextTierInMs(ms);

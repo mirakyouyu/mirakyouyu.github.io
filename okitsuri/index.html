@@ -11,12 +11,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="置いて釣る">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+  </script>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/screens.css">
   <link rel="stylesheet" href="styles/effects.css">
 </head>
 <body>
   <div id="frame">
+    <canvas id="stage3d"></canvas>
     <main id="app"></main>
     <canvas id="fx"></canvas>
     <div id="debug-root"></div>

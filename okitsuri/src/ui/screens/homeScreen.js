@@ -5,6 +5,8 @@ import * as haptics from '../../platform/haptics.js';
 import { go } from '../router.js';
 import { SPOTS, spotById } from '../../data/spots.js';
 import { obstacleById, toolById } from '../../data/items.js';
+import * as stage3d from '../../render3d/stage3d.js';
+import { createHomeScene } from '../../render3d/scenes/homeScene.js';
 
 export default {
   enter(root) {
@@ -18,30 +20,27 @@ export default {
     const hasTool = nextObs && d.ownedToolIds.includes(nextObs.toolId);
     const shopBadge = !d.ownedToolIds.includes('axe') && d.money >= axe.price;
 
+    const treeBlocked = spot.id === 'brook' && !d.clearedObstacleIds.includes('fallen_tree');
+    stage3d.mount(() => createHomeScene({ spotId: spot.id, treeBlocked }));
+
     root.innerHTML = `
       <section class="screen">
         <div class="topbar">
-          <span class="money">💰 ${d.money.toLocaleString()} G</span>
+          <span class="money pill">💰 ${d.money.toLocaleString()} G</span>
           <button class="icon-btn" data-act="sound">${d.settings.soundEnabled ? '🔊' : '🔇'}</button>
         </div>
-        <div class="scene">
-          <div class="sky" style="background:linear-gradient(${v.sky}, #fff8)"></div>
-          <div class="ground" style="background:${v.ground}"></div>
-          <div class="water" style="background:linear-gradient(${v.water}, #0b2a3a)"></div>
-          <div class="spot-name">${spot.name}</div>
-        </div>
-        <div class="spot-switch">
+        <div class="spot-bar">
           <button class="arrow" data-act="prev" ${idx === 0 ? 'disabled' : ''}>‹</button>
-          <span class="dots">釣り場 ${idx + 1} / ${SPOTS.length}</span>
+          <span class="name shadow-text">${spot.name}</span>
           <button class="arrow" data-act="next" ${!nextSpot || !d.unlockedSpotIds.includes(nextSpot.id) ? 'disabled' : ''}>›</button>
         </div>
+        <div style="flex:1"></div>
         ${nextObs ? `
           <button class="obstacle-link ${hasTool ? 'ready' : ''}" data-act="obstacle">
             🪵 この先は <b>${nextObs.name}</b> が道をふさいでいる<br>
             ${hasTool ? '<b>斧を持っている!タップして木を切りに行こう</b>' : `<span style="color:var(--sub)">${toolById(nextObs.toolId).name}(${toolById(nextObs.toolId).price}G)を道具屋で買えば切り開ける</span>`}
           </button>` : ''}
-        <div style="flex:1"></div>
-        <div class="actions">
+        <div class="actions" style="padding-top:0">
           <button class="btn primary" data-act="cast">🎣 糸を垂らす</button>
           <div class="row2">
             <button class="btn" data-act="inv">持ち物・図鑑${d.inventory.length ? `<span class="badge">${d.inventory.length}</span>` : ''}</button>

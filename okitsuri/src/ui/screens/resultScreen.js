@@ -5,10 +5,15 @@ import * as haptics from '../../platform/haptics.js';
 import * as fx from '../particles.js';
 import { go } from '../router.js';
 import { fishById } from '../../data/fish.js';
-import { fishSvg, stars } from '../art.js';
+import { stars } from '../art.js';
 import { fmt } from './waitingScreen.js';
+import * as stage3d from '../../render3d/stage3d.js';
+import { createResultScene } from '../../render3d/scenes/resultScene.js';
 
-const RARITY_COLORS = { 1: ['#c9d3da'], 2: ['#7fd1a0', '#bff0d0'], 3: ['#6fb8ff', '#cfe6ff'], 4: ['#c58cff', '#f0d8ff', '#fff'], 5: ['#ffcc4d', '#fff1b0', '#ff9a3d', '#fff'] };
+// ★ごとの「溜め」の長さ(3D側と合わせる)。文字はそのあと出す
+const CHARGE = { 1: 0, 2: 0, 3: 0.2, 4: 0.35, 5: 0.55 };
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 
 function sellOne(uid) {
   let gained = 0;
@@ -19,52 +24,58 @@ function sellOne(uid) {
   return gained;
 }
 
-let timers = [];
-
 export default {
   enter(root) {
     const r = state.get().pendingResult;
     if (!r) { go('home'); return; }
+    const spotId = r.fish?.spotId || state.get().currentSpotId;
+    const scene3d = stage3d.mount(() => createResultScene({ fish: r.fish, spotId, caught: r.caught }));
+    sound.unlock();
+
     if (!r.caught) {
       root.innerHTML = `
         <section class="screen result">
-          <div class="content" style="display:flex;flex-direction:column;justify-content:center">
+          <div class="view3d"></div>
+          <div class="panel card">
             <div class="escape">逃げられてしまった…</div>
             <div class="waited">置いた時間 ${fmt(r.elapsedMs)}<br>1分以上置くと、必ず何か釣れるよ</div>
-          </div>
-          <div class="actions">
-            <button class="btn primary" data-act="again">🎣 もう一度 糸を垂らす</button>
-            <button class="btn ghost" data-act="home">ホームへ</button>
+            <div class="actions" style="padding:14px 0 6px">
+              <button class="btn primary" data-act="again">🎣 もう一度 糸を垂らす</button>
+              <button class="btn ghost" data-act="home">ホームへ</button>
+            </div>
           </div>
         </section>`;
-      sound.unlock(); sound.play('escape');
+      sound.play('escape');
     } else {
       const f = r.fish; const m = fishById(f.fishId);
       root.innerHTML = `
         <section class="screen result">
-          <div class="content" style="display:flex;flex-direction:column;justify-content:center">
-            <div class="head">釣れた!</div>
-            <div class="pop" id="r-art">${fishSvg(m.visual.color, { cls: 'fish-art' })}</div>
-            <div>${stars(f.rarity)}</div>
-            <div class="fish-name r${f.rarity}">${m.name}</div>
-            <div class="size">${f.sizeCm.toFixed(1)} cm</div>
-            <div class="tags">${r.isNewDiscovery ? '<span class="tag">NEW!</span>' : ''}${r.isNewRecordSize ? '<span class="tag">記録更新!</span>' : ''}</div>
-            <div class="price">売値 <span class="money">${f.price.toLocaleString()} G</span></div>
-            <div class="waited">置いた時間 ${fmt(r.elapsedMs)}${r.reason === 'recovered' ? '(前回の続きから清算)' : ''}</div>
-          </div>
-          <div class="actions">
-            <button class="btn good" data-act="sell">今すぐ売る(+${f.price.toLocaleString()} G)</button>
-            <button class="btn" data-act="keep">持ち物に入れてホームへ</button>
+          <div class="view3d" id="r-view"></div>
+          <div class="panel card">
+            <div class="reveal" id="r-info">
+              <div>${stars(f.rarity)}</div>
+              <div class="fish-name r${f.rarity}">${m.name}</div>
+              <div class="size">${f.sizeCm.toFixed(1)} cm</div>
+              <div class="tags">${r.isNewDiscovery ? '<span class="tag">NEW!</span>' : ''}${r.isNewRecordSize ? '<span class="tag">記録更新!</span>' : ''}</div>
+              <div class="price">売値 <span class="money">${f.price.toLocaleString()} G</span> ・ <span class="waited">置いた時間 ${fmt(r.elapsedMs)}${r.reason === 'recovered' ? '(前回の続き)' : ''}</span></div>
+            </div>
+            <div class="actions" style="padding:12px 0 6px">
+              <button class="btn good" data-act="sell">今すぐ売る(+${f.price.toLocaleString()} G)</button>
+              <button class="btn" data-act="keep">持ち物に入れてホームへ</button>
+            </div>
           </div>
         </section>`;
-      sound.unlock();
-      sound.play(f.rarity >= 3 ? 'catch_rare' : 'catch1');
-      haptics.vibrate(f.rarity >= 4 ? [30, 40, 60] : 25);
-      requestAnimationFrame(() => {
-        const a = root.querySelector('#r-art').getBoundingClientRect();
-        fx.burst(a.left + a.width / 2, a.top + a.height / 2, { count: 8 + f.rarity * 10, colors: RARITY_COLORS[f.rarity], shape: 'spark', speed: 3 + f.rarity, gravity: .12, life: 60 });
-        if (f.rarity >= 4) fx.ring(a.left + a.width / 2, a.top + a.height / 2);
-      });
+      const ch = CHARGE[f.rarity] * 1000;
+      later(() => { sound.play(f.rarity >= 3 ? 'catch_rare' : 'catch1'); haptics.vibrate(f.rarity >= 4 ? [30, 40, 60] : 25); }, ch);
+      later(() => root.querySelector('#r-info')?.classList.add('on'), ch + 450);
+
+      // 上の3D部分をドラッグすると魚が回る
+      const view = root.querySelector('#r-view');
+      let lastX = null;
+      view.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; lastX = e.clientX; view.setPointerCapture(e.pointerId); scene3d?.dragStart(); });
+      view.addEventListener('pointermove', (e) => { if (!e.isPrimary || lastX == null) return; scene3d?.dragMove(e.clientX - lastX); lastX = e.clientX; });
+      const up = () => { lastX = null; scene3d?.dragEnd(); };
+      view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
     }
 
     root.onclick = (e) => {
@@ -76,10 +87,10 @@ export default {
         const g = sellOne(r.fish.uid); sound.play('sell'); haptics.vibrate(15);
         const b = e.target.getBoundingClientRect();
         fx.burst(b.left + b.width / 2, b.top, { count: 14, colors: ['#ffcc4d', '#fff1b0'], shape: 'spark', speed: 4, gravity: .2 });
-        root.querySelectorAll('[data-act]').forEach((b) => { b.disabled = true; });
+        root.querySelectorAll('[data-act]').forEach((x) => { x.disabled = true; });
         e.target.textContent = `+${g.toLocaleString()} G`;
         state.update((d) => { d.pendingResult = null; });
-        timers.push(setTimeout(() => go('home'), 500));
+        later(() => go('home'), 500);
         return;
       }
       sound.play('tap'); go('home');

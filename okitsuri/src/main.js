@@ -3,6 +3,7 @@ import * as session from './core/session.js';
 import * as sound from './platform/sound.js';
 import * as haptics from './platform/haptics.js';
 import * as wakeLock from './platform/wakeLock.js';
+import * as stage3d from './render3d/stage3d.js';
 import { register, go } from './ui/router.js';
 import * as debugPanel from './ui/debugPanel.js';
 import home from './ui/screens/homeScreen.js';
@@ -25,6 +26,7 @@ register('obstacle', obstacle);
 const s = state.get().settings;
 sound.setEnabled(s.soundEnabled);
 haptics.setEnabled(s.hapticsEnabled);
+stage3d.init(document.getElementById('stage3d'));
 if (DEBUG) debugPanel.mount();
 wakeLock.prepare();
 // 取りこぼし検知で自動清算されたとき
