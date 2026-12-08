@@ -1,6 +1,8 @@
 // 共有の形・素材のキャッシュ。ここで作った物は dispose されない。
 import * as THREE from 'three';
 import { markShared } from './dispose.js';
+import { getGeneration } from './stage3d.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const geoCache = new Map();
 const matCache = new Map();
@@ -44,4 +46,15 @@ export function addLights(scene, { sky = '#d8f3ff', ground = '#4a6b48', hemi = 1
   d.position.set(...sunPos);
   scene.add(d);
   return d;
+}
+
+// 映り込み用の環境光(Tripo の魚のつや用)。レンダラーごとに1回だけ作る
+let envTex = null, envGen = -1;
+export function fishEnvironment(renderer) {
+  // 3D の描画がリセットされたら作り直す(GPU 側の画像が消えるため)
+  if (envTex && envGen === getGeneration()) return envTex;
+  const pm = new THREE.PMREMGenerator(renderer);
+  envTex = markShared(pm.fromScene(new RoomEnvironment(), 0.04).texture);
+  pm.dispose(); envGen = getGeneration();
+  return envTex;
 }

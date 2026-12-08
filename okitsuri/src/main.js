@@ -11,7 +11,8 @@ import waiting from './ui/screens/waitingScreen.js';
 import result from './ui/screens/resultScreen.js';
 import inventory from './ui/screens/inventoryScreen.js';
 import shop from './ui/screens/shopScreen.js';
-import obstacle from './ui/screens/obstacleScreen.js';
+import map from './ui/screens/mapScreen.js';
+import settings from './ui/screens/settingsScreen.js';
 
 // 試作中はデバッグ表示ON。?debug=0 で消せる
 const DEBUG = new URLSearchParams(location.search).get('debug') !== '0';
@@ -21,7 +22,8 @@ register('waiting', waiting);
 register('result', result);
 register('inventory', inventory);
 register('shop', shop);
-register('obstacle', obstacle);
+register('map', map);
+register('settings', settings);
 
 const s = state.get().settings;
 sound.setEnabled(s.soundEnabled);

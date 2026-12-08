@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import * as stage3d from '../stage3d.js';
 import { acquire } from '../modelRegistry.js';
 import { spotById } from '../../data/spots.js';
-import { addLights, geo, basic } from '../sharedAssets.js';
-import { water, setSky } from '../builders/worldBuilder.js';
+import { addLights, geo, basic, fishEnvironment } from '../sharedAssets.js';
+import { water, setSky, skyEnvironment } from '../builders/worldBuilder.js';
 import { sparkles, splashes, rippleRing, easeOut, clamp01 } from './common.js';
 
 // ★ごとの演出:溜め秒・跳ねる高さ・回転数・星の数・星の色・光の色
@@ -19,14 +19,16 @@ const FX = {
 export function createResultScene({ fish = null, spotId = 'brook', caught = true } = {}) {
   let scene, camera, model, wat, spark, splash, rings = [], burstGroup, glowDisc;
   const timers = [];
+  let glint = 0;
   let t0 = null, spinVel = 0, userRot = 0, dragging = false, lastInteract = 0, downgraded = false;
   const fx = fish ? FX[fish.rarity] : null;
 
   const ctrl = {
     profile: { mode: 'full', maxDpr: 1.5 },
-    init() {
+    init({ renderer }) {
       const spot = spotById(spotId);
       scene = new THREE.Scene();
+      scene.environment = fishEnvironment(renderer); scene.environmentIntensity = 0.6;
       setSky(scene, { sky: spot.visual.sky, fog: spot.visual.sky, near: 6, far: 18 });
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
       camera.position.set(0, 1.8, 5.2); camera.lookAt(0, 0.55, 0);
@@ -56,8 +58,8 @@ export function createResultScene({ fish = null, spotId = 'brook', caught = true
           }
           burstGroup.position.set(0, 0.8, -1.4); burstGroup.scale.setScalar(0); scene.add(burstGroup);
         }
-        model = acquire('fish', fish.fishId);
-        const s = 1.9 / model.userData.length * 0.85;
+        model = acquire('fish', fish.fishId, { variant: fish.variant || 'normal' });
+        const s = 1.9 / model.userData.length * 0.85 * (fish.variant === 'giant' ? 1.28 : 1);
         model.scale.setScalar(s);
         model.position.set(0, -1.4, 0);
         scene.add(model);
@@ -68,6 +70,14 @@ export function createResultScene({ fish = null, spotId = 'brook', caught = true
     update(dt, t) {
       wat.userData.update(t);
       let busy = false;
+      if (model && t0 !== null && (fish.variant === 'shiny' || fish.variant === 'gold')) {
+        glint += dt;
+        if (glint > 0.12) {
+          glint = 0;
+          const p = model.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, (Math.random() - 0.3) * 0.6, (Math.random() - 0.5) * 0.4));
+          spark.burst(p, { count: 1, speed: 0.2, up: 0.4, size: [0.03, 0.06], life: 0.8, colors: fish.variant === 'gold' ? ['#ffd34d', '#fff1b0'] : ['#ffffff', '#cfe8ff'] });
+        }
+      }
       if (caught && fish) {
         const tc = t - fx.charge;
         // 溜め:水面が光る

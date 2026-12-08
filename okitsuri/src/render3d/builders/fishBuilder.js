@@ -73,18 +73,22 @@ function dorsalShape(kind) {
 }
 const flatGeo = (key, shape) => geo(key, () => { const g = new THREE.ShapeGeometry(shape); return g; });
 
-function finMaterial(v) {
+function finMaterial(v, variant) {
+  if (variant === 'gold') return standard('#ffcf40', { side: THREE.DoubleSide, metalness: 0.75, roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.3 });
+  if (variant === 'shiny') return standard(v.fin, { side: THREE.DoubleSide, metalness: 0.3, roughness: 0.12, emissive: '#ffffff', emissiveIntensity: 0.15 });
   if (v.pattern === 'gold') return standard(v.fin, { side: THREE.DoubleSide });
   if (v.pattern === 'glow') return lambert(v.fin, { side: THREE.DoubleSide, emissive: v.fin, emissiveIntensity: 0.35, transparent: true, opacity: 0.85 });
   return lambert(v.fin, { side: THREE.DoubleSide });
 }
-function bodyMaterial(v) {
+function bodyMaterial(v, variant) {
+  if (variant === 'gold') return standard('#ffd34d', { metalness: 0.75, roughness: 0.25, emissive: '#6a4a00', emissiveIntensity: 0.35 });
+  if (variant === 'shiny') return standard('#ffffff', { vertexColors: true, metalness: 0.35, roughness: 0.12, emissive: '#9fc8ff', emissiveIntensity: 0.18 });
   if (v.pattern === 'gold') return standard('#ffffff', { vertexColors: true });
   if (v.pattern === 'glow') return lambert('#ffffff', { vertexColors: true, emissive: v.color, emissiveIntensity: 0.25 });
   return lambert('#ffffff', { vertexColors: true });
 }
 
-export function buildFish(id, { silhouette = false } = {}) {
+export function buildFish(id, { silhouette = false, variant = 'normal' } = {}) {
   const f = fishById(id);
   const v = f.visual;
   const [L, H, W] = BODY[v.body] || BODY.slim;
@@ -99,18 +103,18 @@ export function buildFish(id, { silhouette = false } = {}) {
   const bodyRoot = new THREE.Group();
   group.add(bodyRoot);
 
-  bodyRoot.add(new THREE.Mesh(bodyGeometry(id, v), M(bodyMaterial(v))));
+  bodyRoot.add(new THREE.Mesh(bodyGeometry(id, v), M(bodyMaterial(v, variant))));
 
   // 尾びれ(ここを振ると泳ぐ)
   const tailPivot = new THREE.Group();
   tailPivot.position.set(-len * 0.92, 0, 0);
-  const tail = new THREE.Mesh(flatGeo(`tail:${v.tail}`, finShape(v.tail)), M(finMaterial(v)));
+  const tail = new THREE.Mesh(flatGeo(`tail:${v.tail}`, finShape(v.tail)), M(finMaterial(v, variant)));
   tail.scale.setScalar(0.75 + hgt * 0.6);
   tailPivot.add(tail);
   bodyRoot.add(tailPivot);
 
   // 背びれ
-  const dorsal = new THREE.Mesh(flatGeo(`dorsal:${v.dorsal}`, dorsalShape(v.dorsal)), M(finMaterial(v)));
+  const dorsal = new THREE.Mesh(flatGeo(`dorsal:${v.dorsal}`, dorsalShape(v.dorsal)), M(finMaterial(v, variant)));
   dorsal.position.set(v.dorsal === 'long' ? 0 : -0.05 * len, hgt * 0.88, 0);
   dorsal.scale.set(len, 0.8 + hgt * 0.5, 1);
   bodyRoot.add(dorsal);
@@ -118,7 +122,7 @@ export function buildFish(id, { silhouette = false } = {}) {
   // 胸びれ(左右)
   const pecG = geo('pec', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(-0.28, 0.06); s.lineTo(-0.22, -0.12); s.closePath(); return new THREE.ShapeGeometry(s); });
   for (const side of [1, -1]) {
-    const p = new THREE.Mesh(pecG, M(finMaterial(v)));
+    const p = new THREE.Mesh(pecG, M(finMaterial(v, variant)));
     p.position.set(len * 0.45, -hgt * 0.35, side * W * sw * 0.8);
     p.rotation.set(side * 0.5, side * 0.35, 0);
     bodyRoot.add(p);
@@ -177,6 +181,7 @@ export function buildFish(id, { silhouette = false } = {}) {
     },
   };
   group.userData.length = len * 2 + 0.6;
+  group.userData.variant = variant;
   return group;
 }
 

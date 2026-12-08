@@ -40,14 +40,9 @@ const SOUNDS = {
   catch_rare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ freq: f, dur: 0.25, type: 'triangle', gain: 0.12, delay: i * 0.08 })),
   sell: () => { tone({ freq: 1200, dur: 0.06, type: 'square', gain: 0.05 }); tone({ freq: 1800, dur: 0.12, type: 'square', gain: 0.05, delay: 0.06 }); },
   buy: () => [660, 880, 1100].forEach((f, i) => tone({ freq: f, dur: 0.12, type: 'square', gain: 0.05, delay: i * 0.07 })),
-  chop_light: () => { noise({ dur: 0.07, freq: 900, gain: 0.5, q: 2 }); tone({ freq: 180, to: 90, dur: 0.08, gain: 0.25 }); },
-  chop_mid: () => { noise({ dur: 0.09, freq: 750, gain: 0.6, q: 2 }); tone({ freq: 150, to: 70, dur: 0.11, gain: 0.32 }); },
-  chop_heavy: () => { noise({ dur: 0.12, freq: 600, gain: 0.7, q: 2 }); tone({ freq: 120, to: 50, dur: 0.15, gain: 0.4 }); noise({ dur: 0.3, freq: 300, gain: 0.15, delay: 0.08, q: 8 }); },
-  chop_break: () => {
-    noise({ dur: 0.18, freq: 500, gain: 0.9, q: 1.5 }); tone({ freq: 90, to: 35, dur: 0.5, gain: 0.5 });
-    noise({ dur: 0.7, freq: 250, gain: 0.35, delay: 0.25, q: 0.7 });
-    [523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.3, type: 'triangle', gain: 0.12, delay: 0.75 + i * 0.1 }));
-  },
+  upgrade: () => { [523, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.14, type: 'triangle', gain: 0.12, delay: i * 0.07 })); noise({ dur: 0.2, freq: 4000, gain: 0.06, delay: 0.2 }); },
+  levelup: () => [392, 523, 659, 784].forEach((f, i) => tone({ freq: f, dur: 0.2, type: 'triangle', gain: 0.12, delay: i * 0.09 })),
+  unlock_spot: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone({ freq: f, dur: 0.26, type: 'triangle', gain: 0.12, delay: i * 0.1 })); tone({ freq: 1568, dur: 0.5, gain: 0.06, delay: 0.55 }); },
 };
 
 export function play(name) {

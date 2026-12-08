@@ -1,4 +1,4 @@
-// 小物のローポリ(浮き・竿・斧・倒れた木・木・岩・草・睡蓮・桟橋・ランタン・カウンター・バケツ)
+// 小物のローポリ(浮き・竿・木・岩・草・睡蓮・桟橋・ランタン・カウンター・バケツ・釣具・地図のピン)
 import * as THREE from 'three';
 import { geo, lambert, standard, basic, blobShadow } from '../sharedAssets.js';
 
@@ -17,20 +17,6 @@ export function bobber({ glow = true } = {}) {
   const tip = mesh(ico(0), glow ? basic('#d8ff7a') : lambert('#d8ff7a'), [0, 0.5, 0], [0.04, 0.05, 0.04]);
   g.add(tip);
   g.userData.tip = tip;
-  return g;
-}
-
-// 斧(丸い柄・台形の刃・赤い布)
-export function axe() {
-  const g = new THREE.Group();
-  g.add(mesh(cyl(6), lambert('#a8743e'), [0, 0, 0], [0.07, 1.6, 0.07]));
-  g.add(mesh(cyl(6), lambert('#d9473a'), [0, -0.35, 0], [0.085, 0.18, 0.085]));
-  const bladeG = geo('axeBlade', () => {
-    const s = new THREE.Shape(); s.moveTo(0, 0.16); s.lineTo(0.5, 0.3); s.quadraticCurveTo(0.6, 0, 0.5, -0.3); s.lineTo(0, -0.12); s.closePath();
-    const e = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 3 }); e.translate(0, 0, -0.04); return e;
-  });
-  g.add(mesh(bladeG, standard('#cfd8de', { metalness: 0.5, roughness: 0.3 }), [0.04, 0.62, 0]));
-  g.add(mesh(box(), lambert('#6b4a2a'), [0, 0.64, 0], [0.12, 0.26, 0.12]));
   return g;
 }
 
@@ -133,49 +119,47 @@ export function bucket() {
 }
 
 // 倒れた木:左右2つの半身+中央の切り口。stage(0〜3)で切り込みと傾きが進む
-export function fallenTree() {
+
+// ---- 釣具屋の釣具(lv が上がると色と飾りが豪華になる) ----
+const GEAR_COL = ['#a8743e', '#8fa0b0', '#4aa8c8', '#7fd1a0', '#c58cff', '#ffd34d'];
+// 竿とリール
+export function gearRod({ lv = 0 } = {}) {
   const g = new THREE.Group();
-  const wood = lambert('#8a5a2c'), bark = lambert('#6f4622'), inner = lambert('#e8c28a');
-  const half = (side) => {
-    const h = new THREE.Group();
-    const log = mesh(cyl(8), wood, [side * 1.05, 0, 0], [0.42, 2.1, 0.42]);
-    log.rotation.z = Math.PI / 2;
-    h.add(log);
-    const end = mesh(cyl(8), inner, [side * 2.11, 0, 0], [0.38, 0.02, 0.38]);
-    end.rotation.z = Math.PI / 2;
-    h.add(end);
-    for (let i = 0; i < 3; i++) { const r = mesh(box(), bark, [side * (0.4 + i * 0.6), 0.36, 0.1 * i], [0.16, 0.1, 0.5]); r.rotation.x = i; h.add(r); }
-    if (side > 0) {
-      const br = mesh(cyl(5), wood, [1.4, 0.55, -0.1], [0.08, 0.8, 0.08]); br.rotation.z = -0.6; h.add(br);
-      h.add(mesh(ico(0), lambert('#4f8a3c'), [1.75, 0.95, -0.1], [0.45, 0.38, 0.45]));
-    } else {
-      h.add(mesh(ico(0), lambert('#5ea84e'), [-1.7, 0.55, 0.15], [0.5, 0.42, 0.5]));
-    }
-    return h;
-  };
-  const left = half(-1), right = half(1);
-  // 左右の半身は切り口(中央)を支点に回すため、中心を原点に置いたグループに入れる
-  g.add(left, right);
-  // 切り込み(段階で大きくなる明るい断面)
-  const notch = mesh(geo('notch', () => { const c = new THREE.ConeGeometry(1, 1, 4); c.rotateZ(Math.PI); return c; }), inner, [0, 0.3, 0.05], [0.01, 0.01, 0.01]);
-  notch.rotation.y = Math.PI / 4;
-  g.add(notch);
-  const shadow = blobShadow(1, 0.22);
-  shadow.material = shadow.material.clone(); // 割れるときに薄くするので共有しない
-  shadow.scale.set(2.4, 1, 0.7);
-  shadow.position.y = -0.4;
-  g.add(shadow);
-  const leafLoose = left.children[left.children.length - 1];
-  g.userData.parts = { left, right, notch, leafLoose, shadow };
-  g.userData.setStage = (stage) => {
-    const depth = [0, 0.22, 0.4, 0.55][stage] || 0;
-    notch.scale.set(depth * 0.9, depth * 1.4, depth * 0.9);
-    notch.position.y = 0.42 - depth * 0.6;
-    const tilt = [0, 0, 5, 12][stage] * Math.PI / 180;
-    left.rotation.z = -tilt; right.rotation.z = tilt;
-    left.position.y = right.position.y = -Math.sin(tilt) * 0.6;
-    leafLoose.visible = stage < 2;
-  };
-  g.userData.setStage(0);
+  const c = GEAR_COL[lv];
+  g.add(mesh(cyl(6), lv >= 5 ? standard(c, { metalness: 0.7, roughness: 0.25 }) : lambert(c), [0, 0, 0], [0.05, 2.2, 0.05]));
+  g.add(mesh(cyl(6), lambert('#3a2a1e'), [0, -0.75, 0], [0.075, 0.6, 0.075]));
+  g.add(mesh(cyl(10), standard('#cfd8de', { metalness: 0.5, roughness: 0.3 }), [0.14, -0.5, 0], [0.16, 0.08, 0.16]));
+  g.children[2].rotation.z = Math.PI / 2;
+  for (let i = 0; i < 3; i++) g.add(mesh(ico(0), lambert('#e8e0d0'), [0.05, 0.2 + i * 0.35, 0], [0.04, 0.04, 0.04]));
+  g.add(mesh(ico(0), basic(lv >= 3 ? '#fff1b0' : '#d9473a'), [0, 1.12, 0], [0.05, 0.05, 0.05]));
+  return g;
+}
+// エサ箱(ふたが開いていて、中に丸いエサ)
+export function gearBait({ lv = 0 } = {}) {
+  const g = new THREE.Group();
+  const c = GEAR_COL[lv];
+  g.add(mesh(box(), lambert(c), [0, 0, 0], [0.9, 0.45, 0.6]));
+  g.add(mesh(box(), lambert('#3a2a1e'), [0, 0.24, 0], [0.82, 0.04, 0.52]));
+  const lid = mesh(box(), lambert(c), [0, 0.52, -0.32], [0.9, 0.05, 0.6]); lid.rotation.x = -1.1; g.add(lid);
+  const n = 3 + lv;
+  for (let i = 0; i < n; i++) g.add(mesh(ico(1), lambert(lv >= 4 ? '#ffd34d' : '#e88a8a'), [-0.3 + (i % 4) * 0.2, 0.3, -0.12 + Math.floor(i / 4) * 0.2], [0.07, 0.06, 0.07]));
+  return g;
+}
+// 仕掛け(針・おもり・小さな浮き)
+export function gearRig({ lv = 0 } = {}) {
+  const g = new THREE.Group();
+  const c = GEAR_COL[lv];
+  g.add(mesh(cyl(4), lambert('#e8e8e8', { transparent: true, opacity: 0.7 }), [0, 0.2, 0], [0.012, 1.6, 0.012]));
+  const f = bobber({ glow: lv >= 2 }); f.scale.setScalar(1.3); f.position.set(0, 0.85, 0); g.add(f);
+  g.add(mesh(ico(1), standard(lv >= 5 ? '#ffd34d' : '#8a9098', { metalness: 0.6, roughness: 0.35 }), [0, -0.25, 0], [0.09, 0.12, 0.09]));
+  const hook = new THREE.Mesh(geo('hook', () => new THREE.TorusGeometry(0.14, 0.022, 4, 10, Math.PI * 1.3)), standard(c, { metalness: 0.7, roughness: 0.25 }));
+  hook.position.set(0.1, -0.55, 0); hook.rotation.z = Math.PI * 0.85; g.add(hook);
+  return g;
+}
+// 地図のピン(島の台座+目印)
+export function mapPin({ color = '#7cb85a', locked = false } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(cyl(8), lambert(locked ? '#6a7480' : color), [0, 0, 0], [0.62, 0.22, 0.62]));
+  g.add(mesh(cyl(8), lambert(locked ? '#55606a' : new THREE.Color(color).multiplyScalar(0.7).getStyle()), [0, -0.16, 0], [0.55, 0.12, 0.55]));
   return g;
 }

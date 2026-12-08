@@ -1,6 +1,7 @@
 // シーンのメモリ解放。共有キャッシュ(userData.shared)は消さない。
 export function disposeScene(root) {
   if (!root) return;
+  root.userData._disposed = true;
   root.traverse((o) => {
     if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];

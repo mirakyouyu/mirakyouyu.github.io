@@ -1,7 +1,9 @@
 // 魚マスタ(仮)。size は [最小cm, 最大cm]。
 // visual はローポリの組み立てレシピ(neon 設計)。glb を指定すれば将来そちらを読む。
 import { FISH_LOOKS } from './fishLooks.js';
-const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color, ...FISH_LOOKS[id], glb: null } });
+// Tripo+Blender で作った魚(assets/models/fish/<id>.glb)。ここに id を足すと glb を使う
+const GLB = new Set(['nijimasu', 'funa', 'haya', 'medaka']);
+const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color, ...FISH_LOOKS[id], glb: GLB.has(id) ? `./assets/models/fish/${id}.glb` : null } });
 
 export const FISH = [
   F('medaka', 'brook', 1, 'メダカ', 3, 5, '#c9b78a'),
@@ -29,6 +31,50 @@ export const FISH = [
   F('shiro_namazu', 'forest_pond', 4, '白ナマズ', 55, 85, '#e0e0d0'),
   F('pond_lord', 'forest_pond', 5, '森の池の主', 90, 130, '#7a6040'),
   F('seirei', 'forest_pond', 5, '精霊の蒼魚', 70, 110, '#40a0e0'),
+
+  // ---- 釣り場3〜9(仮・v0.4。本番で各12種に増やす) ----
+  F('kawamutsu', 'stream', 1, 'カワムツ', 8, 15, '#8aa0a8'),
+  F('kajika', 'stream', 1, 'カジカ', 8, 15, '#7a6e58'),
+  F('iwana', 'stream', 2, 'イワナ', 18, 35, '#6a7e70'),
+  F('amago', 'stream', 3, 'アマゴ', 20, 35, '#8aa898'),
+  F('oiwana', 'stream', 4, '大イワナ', 45, 70, '#4f6658'),
+  F('stream_lord', 'stream', 5, '渓流の主', 70, 100, '#3e5868'),
+  F('wakasagi', 'mountain_lake', 1, 'ワカサギ', 8, 14, '#b8c8d0'),
+  F('himemasu', 'mountain_lake', 1, 'ヒメマス', 20, 35, '#7a98b8'),
+  F('niji_big', 'mountain_lake', 2, '大ニジマス', 40, 65, '#6a96b0'),
+  F('brown', 'mountain_lake', 3, 'ブラウントラウト', 35, 70, '#8a6e48'),
+  F('itou', 'mountain_lake', 4, 'イトウ', 70, 120, '#6e5e58'),
+  F('lake_lord', 'mountain_lake', 5, '湖の主', 100, 150, '#2e4a6a'),
+  F('haze', 'rocky_shore', 1, 'ハゼ', 8, 18, '#a89a78'),
+  F('aji', 'rocky_shore', 1, 'アジ', 15, 40, '#7e98a8'),
+  F('kasago', 'rocky_shore', 2, 'カサゴ', 15, 30, '#c0583a'),
+  F('kurodai', 'rocky_shore', 3, 'クロダイ', 30, 55, '#4a525a'),
+  F('suzuki', 'rocky_shore', 4, 'スズキ', 60, 100, '#6a8090'),
+  F('iso_lord', 'rocky_shore', 5, '磯の主', 90, 140, '#3a5a78'),
+  F('saba', 'offshore', 1, 'サバ', 25, 45, '#3e7a8a'),
+  F('iwashi', 'offshore', 1, 'イワシ', 10, 20, '#5a7ea0'),
+  F('madai', 'offshore', 2, 'マダイ', 30, 70, '#f08a90'),
+  F('buri', 'offshore', 3, 'ブリ', 60, 100, '#3e6a98'),
+  F('hiramasa', 'offshore', 4, 'ヒラマサ', 80, 130, '#4a7aa0'),
+  F('oki_lord', 'offshore', 5, '沖の主', 130, 180, '#24548a'),
+  F('tobiuo', 'open_sea', 1, 'トビウオ', 25, 40, '#3e6aa8'),
+  F('shiira', 'open_sea', 1, 'シイラ', 60, 120, '#3ea878'),
+  F('katsuo', 'open_sea', 2, 'カツオ', 40, 80, '#2e4e7a'),
+  F('kihada', 'open_sea', 3, 'キハダ', 80, 150, '#2e4e88'),
+  F('kuromaguro', 'open_sea', 4, 'クロマグロ', 150, 250, '#1e3050'),
+  F('kajiki', 'open_sea', 5, '大カジキ', 200, 350, '#26407a'),
+  F('hadaka', 'deep_sea', 1, 'ハダカイワシ', 5, 12, '#3a4a6a'),
+  F('yumekasago', 'deep_sea', 1, 'ユメカサゴ', 15, 30, '#e05a5a'),
+  F('kinmedai', 'deep_sea', 2, 'キンメダイ', 25, 50, '#ff5a48'),
+  F('ankou', 'deep_sea', 3, 'アンコウ', 40, 100, '#6a5a48'),
+  F('ryugu', 'deep_sea', 4, 'リュウグウノツカイ', 200, 500, '#d8e0ea'),
+  F('deep_lord', 'deep_sea', 5, '深海の主', 150, 250, '#2a1e5a'),
+  F('hoshikuzu', 'legendary', 1, '星屑メダカ', 4, 8, '#9ab8ff'),
+  F('niji_haya', 'legendary', 1, '虹ハヤ', 10, 20, '#ff9ac8'),
+  F('gekko_goi', 'legendary', 2, '月光ゴイ', 50, 90, '#e8f0ff'),
+  F('tenryu', 'legendary', 3, '天龍ウナギ', 100, 180, '#3ab890'),
+  F('hakugin', 'legendary', 4, '白銀の巨魚', 150, 260, '#f0f4f8'),
+  F('legend_lord', 'legendary', 5, '伝説の主', 250, 400, '#ff7a5a'),
 ];
 export const fishById = (id) => FISH.find((f) => f.id === id);
 export const fishOfSpot = (spotId) => FISH.filter((f) => f.spotId === spotId);

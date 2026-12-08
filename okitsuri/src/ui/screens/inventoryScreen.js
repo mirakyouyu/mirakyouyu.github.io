@@ -6,6 +6,9 @@ import { go } from '../router.js';
 import { fishById, fishOfSpot } from '../../data/fish.js';
 import { SPOTS, spotById } from '../../data/spots.js';
 import { stars } from '../art.js';
+import { VARIANTS } from '../../data/variants.js';
+import { fmtOdds } from '../format.js';
+import { levelOf, unlockedSpotIdsForLevel } from '../../core/levelLogic.js';
 import * as stage3d from '../../render3d/stage3d.js';
 import * as thumbs from '../../render3d/thumbnailer.js';
 import { createInventoryScene } from '../../render3d/scenes/inventoryScene.js';
@@ -15,13 +18,14 @@ let selected = null; // { kind: 'inv', uid } | { kind: 'dex', fishId }
 let scene3d = null;
 
 // サムネイル画像。まだなら魚の色の丸を出しておき、できたら差し替える
-function thumb(fishId, silhouette = false) {
+function thumb(fishId, silhouette = false, variant = 'normal') {
+  const key = `${fishId}:${silhouette ? 1 : 0}:${variant}`;
   const url = thumbs.get(fishId, silhouette, (u) => {
-    document.querySelectorAll(`img[data-thumb="${fishId}:${silhouette ? 1 : 0}"]`).forEach((img) => { img.src = u; });
-  });
+    document.querySelectorAll(`img[data-thumb="${key}"]`).forEach((img) => { img.src = u; });
+  }, variant);
   const color = silhouette ? '#0d1c28' : fishById(fishId).visual.color;
   const ph = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="2.5" fill="${color}"/></svg>`)}`;
-  return `<img class="thumb" data-thumb="${fishId}:${silhouette ? 1 : 0}" src="${url || ph}" alt="">`;
+  return `<img class="thumb" data-thumb="${key}" src="${url || ph}" alt="">`;
 }
 
 function show3d() {
@@ -30,7 +34,7 @@ function show3d() {
   if (tab === 'inv') {
     let f = selected?.kind === 'inv' && d.inventory.find((x) => x.uid === selected.uid);
     if (!f) { f = d.inventory[d.inventory.length - 1]; selected = f ? { kind: 'inv', uid: f.uid } : null; }
-    scene3d.show(f ? f.fishId : null);
+    scene3d.show(f ? f.fishId : null, { variant: f?.variant || 'normal' });
   } else {
     let id = selected?.kind === 'dex' ? selected.fishId : null;
     if (!id) { id = Object.keys(d.encyclopedia)[0] || fishOfSpot('brook')[0].id; selected = { kind: 'dex', fishId: id }; }
@@ -46,18 +50,25 @@ function render(root) {
     body = d.inventory.length ? d.inventory.slice().reverse().map((f) => {
       const m = fishById(f.fishId);
       const sel = selected?.kind === 'inv' && selected.uid === f.uid;
-      return `<div class="list-item ${sel ? 'sel' : ''}" data-pick="${f.uid}">${thumb(f.fishId)}
-        <div class="meta"><b>${m.name}</b> ${stars(f.rarity)}<br>${f.sizeCm.toFixed(1)} cm ・ ${spotById(f.spotId).name}</div>
+      const v = VARIANTS[f.variant || 'normal'];
+      const special = f.variant && f.variant !== 'normal';
+      return `<div class="list-item ${sel ? 'sel' : ''}" data-pick="${f.uid}">${thumb(f.fishId, false, f.variant || 'normal')}
+        <div class="meta"><b>${v.prefix}${m.name}</b> ${stars(f.rarity)}${special ? ` <span class="vbadge v-${f.variant}">${v.name}</span>` : ''}<br>${f.sizeCm.toFixed(1)} cm ・ ${spotById(f.spotId).name}${f.oddsX ? ` ・ <span class="odds">${fmtOdds(f.oddsX)}</span>` : ''}</div>
         <button class="sell" data-sell="${f.uid}">売る ${f.price.toLocaleString()}G</button></div>`;
     }).join('') : '<div class="empty">持ち物は空っぽ<br>釣った魚はここに入るよ</div>';
   } else {
-    body = SPOTS.filter((s) => d.unlockedSpotIds.includes(s.id) || s.id === 'brook').concat(SPOTS.filter((s) => !d.unlockedSpotIds.includes(s.id) && s.id !== 'brook')).map((s) => {
+    const open = unlockedSpotIdsForLevel(levelOf(d.totalWaitMs));
+    body = SPOTS.map((s) => {
+      if (!open.includes(s.id)) return `<div class="dex-spot locked">🔒 ${s.name}(Lv.${s.unlockLevel}で開く)</div>`;
       const list = fishOfSpot(s.id);
       const found = list.filter((f) => d.encyclopedia[f.id]).length;
       return `<div class="dex-spot">${s.name}(${found} / ${list.length})</div><div class="dex-grid">${list.map((f) => {
         const e = d.encyclopedia[f.id];
         const sel = selected?.kind === 'dex' && selected.fishId === f.id ? 'sel' : '';
-        return e ? `<div class="dex-cell ${sel}" data-dex="${f.id}">${thumb(f.id)}<b>${f.name}</b>${stars(f.rarity)}<br>${e.count}匹 ・ 最大 ${e.maxSizeCm.toFixed(1)}cm</div>`
+        const vs = e?.variants || {};
+        const rare = Math.max(0, ...Object.values(vs).map((x) => x.rarestOddsX || 0));
+        const chips = ['giant', 'shiny', 'gold'].map((k) => `<span class="vchip v-${k} ${vs[k] ? 'on' : ''}" title="${VARIANTS[k].name}">${VARIANTS[k].name[0]}</span>`).join('');
+        return e ? `<div class="dex-cell ${sel}" data-dex="${f.id}">${thumb(f.id)}<b>${f.name}</b>${stars(f.rarity)}<br>${e.count}匹 ・ 最大 ${e.maxSizeCm.toFixed(1)}cm<div class="vchips">${chips}</div>${rare ? `<span class="odds">最珍 ${fmtOdds(rare)}</span>` : ''}</div>`
           : `<div class="dex-cell unknown ${sel}" data-dex="${f.id}">${thumb(f.id, true)}<b>???</b>${stars(f.rarity)}</div>`;
       }).join('')}</div>`;
     }).join('');
@@ -74,7 +85,7 @@ function render(root) {
     </section>`;
   const view = root.querySelector('#i-view');
   let lastX = null;
-  view.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; lastX = e.clientX; view.setPointerCapture(e.pointerId); scene3d?.dragStart(); });
+  view.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; lastX = e.clientX; try { view.setPointerCapture(e.pointerId); } catch (_) {} scene3d?.dragStart(); });
   view.addEventListener('pointermove', (e) => { if (!e.isPrimary || lastX == null) return; scene3d?.dragMove(e.clientX - lastX); lastX = e.clientX; });
   const up = () => { lastX = null; scene3d?.dragEnd(); };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
@@ -100,7 +111,9 @@ export default {
         }
         sound.play('sell'); haptics.vibrate(15);
         fx.burst(b.left + b.width / 2, b.top + b.height / 2, { count: 14, colors: ['#ffcc4d', '#fff1b0'], shape: 'spark', speed: 4, gravity: .2 });
+        const sc = root.querySelector('.content')?.scrollTop || 0;
         render(root); show3d();
+        const c2 = root.querySelector('.content'); if (c2) c2.scrollTop = sc;
         return;
       }
       if (t.dataset.pick) { selected = { kind: 'inv', uid: t.dataset.pick }; }

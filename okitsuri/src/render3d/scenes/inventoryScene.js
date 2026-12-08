@@ -2,15 +2,17 @@
 import * as THREE from 'three';
 import * as stage3d from '../stage3d.js';
 import { acquire } from '../modelRegistry.js';
-import { addLights, lambert, geo } from '../sharedAssets.js';
+import { addLights, lambert, geo, fishEnvironment } from '../sharedAssets.js';
 import * as P from '../builders/propBuilder.js';
+import { disposeScene } from '../dispose.js';
 
 export function createInventoryScene() {
   let scene, camera, holder, current = null, userRot = 0, spinVel = 0, dragging = false, popT = 1;
   return {
     profile: { mode: 'capped', fps: 24, maxDpr: 1.5 },
-    init() {
+    init({ renderer }) {
       scene = new THREE.Scene();
+      scene.environment = fishEnvironment(renderer); scene.environmentIntensity = 0.6;
       scene.background = new THREE.Color('#13283a');
       // 台が画面の上 3 割に来るよう、注視点を台より下に置く
       camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
@@ -23,11 +25,11 @@ export function createInventoryScene() {
       holder = new THREE.Group(); holder.position.set(0, 1.45, 0); scene.add(holder);
       return { scene, camera };
     },
-    show(fishId, { silhouette = false } = {}) {
-      while (holder.children.length) holder.remove(holder.children[0]);
+    show(fishId, { silhouette = false, variant = 'normal' } = {}) {
+      while (holder.children.length) { const c = holder.children[0]; holder.remove(c); disposeScene(c); }
       if (fishId) {
-        current = acquire('fish', fishId, { silhouette });
-        current.scale.setScalar(1.9 / current.userData.length);
+        current = acquire('fish', fishId, { silhouette, variant });
+        current.scale.setScalar(1.9 / current.userData.length * (variant === 'giant' && !silhouette ? 1.25 : 1));
       } else {
         current = P.bucket(); current.position.y = -0.72; current.scale.setScalar(1.3);
       }

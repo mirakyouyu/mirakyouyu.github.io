@@ -19,3 +19,11 @@ export function resetAll() {
   storage.save(data);
   listeners.forEach((l) => l(data));
 }
+
+// 引き継ぎコードで丸ごと置き換える
+export function replaceAll(next) {
+  data = storage.migrate(next);
+  data.activeSession = null;
+  storage.save(data);
+  listeners.forEach((l) => l(data));
+}
