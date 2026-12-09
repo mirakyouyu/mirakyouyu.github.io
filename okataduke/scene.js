@@ -1349,20 +1349,20 @@
       const surfaceCandidates = [];
 
       // 1. 床の候補点を格子+ジッターで生成
-      const floorStep = isFullBleed ? 0.56 : 0.52;
+      const floorStep = isFullBleed ? 0.46 : 0.52;
       const wallMargin = 0.55;
-      const furnMargin = 0.42;
+      const furnMargin = 0.36;
       const maxGrid = isFullBleed ? 14.5 : (GRID_SIZE - wallMargin);
       for (let gx = wallMargin; gx <= maxGrid; gx += floorStep) {
         for (let gy = wallMargin; gy <= maxGrid; gy += floorStep) {
-          const jx = clamp(gx + (rng() - 0.5) * 0.36, wallMargin, maxGrid);
-          const jy = clamp(gy + (rng() - 0.5) * 0.36, wallMargin, maxGrid);
+          const jx = clamp(gx + (rng() - 0.5) * 0.34, wallMargin, maxGrid);
+          const jy = clamp(gy + (rng() - 0.5) * 0.34, wallMargin, maxGrid);
           if (roomDef.isFloorBlocked && roomDef.isFloorBlocked(jx, jy)) continue;
           if (isInsideAnyFurniture(jx, jy, furnMargin)) continue;
           const h = roomDef.floorHeight ? roomDef.floorHeight(jx, jy) : 0;
           if (isFullBleed) {
             const p = worldToScene(jx, jy, h);
-            if (p.sx < 92 || p.sx > SCENE_W - 76 || p.sy > SCENE_H - 44) continue;
+            if (p.sx < 142 || p.sx > 1008 || p.sy > SCENE_H - 38) continue;
           }
           floorCandidates.push({ gx: +jx.toFixed(3), gy: +jy.toFixed(3), h, surface: 'floor' });
         }
@@ -1543,8 +1543,8 @@
     }
 
     // フルブリード部屋用の横パン専用クランプ（通常時は縦移動ゼロ・画面高さ100%フィット）
-    const FB_MIN_X = 40;
-    const FB_MAX_X = 1090;
+    const FB_MIN_X = 115;
+    const FB_MAX_X = 1035;
     const FB_HUD_Y = 258;   // HUD直下に合わせるシーンY座標（窓・ドアがHUD下にすっきり収まる）
     const FB_BOT_Y = 872;   // 画面下端に合わせるシーンY座標（床を手前いっぱいまで表示）
     let fbLockedTy = 0;

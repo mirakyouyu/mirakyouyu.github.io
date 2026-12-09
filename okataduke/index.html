@@ -160,8 +160,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js?v=m1" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m1"></script>
+<script src="room_manifest.js?v=m2" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m2"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -191,8 +191,8 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 function stageParams(r,s){
   return {
     baskets: [6,6,7,8,9][s] + r,          // お題の数＝種類の数（Stage 1から華やかな物量）
-    decoyRate: [r===0?.54:.44,.46,.42,.40,.40][s],   // 全体に対するおとりの割合（びっしり散らかり感）
-    piles:   [r===0?22:16,22,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと散らばる）
+    decoyRate: [r===0?.67:.44,r===0?.64:.46,.42,.40,.40][s],   // 全体に対するおとりの割合（びっしり密集感）
+    piles:   [r===0?26:16,24,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと密集）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -277,7 +277,7 @@ function blockersOf(scene, items){
 function genLevel(scene, r, s, variant){
   const room=ROOMS[r], P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE=r===0?0.88:0.80;
+  const BASE=r===0?0.94:0.80;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
     // お題：場所を問わず全アセットから選ぶ（重複なし・バラエティ豊かに混ぜる）
@@ -292,7 +292,7 @@ function genLevel(scene, r, s, variant){
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? 0.72 : 0.12;
+      const jit = c.surface==='floor' ? (r===0?0.56:0.72) : 0.12;
       const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
       items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.92+rnd()*0.18),rot:rnd()*24-12,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
     }
