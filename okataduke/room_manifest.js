@@ -1,7 +1,26 @@
-window.OKT_ROOMART = { base: 'room/', v: '1796822300', fullBleed: ['genkan','ima','senmen'], rooms: {
-  daidokoro: ['chair1','chair2','cupboard','fridge','kitchen','table'],
-  genkan: ['bench','getabako','shelf'],
-  kodomo: ['bed','bookshelf','chair','desk','toybox'],
-  ima: [],
-  senmen: [],
-}};
+window.OKT_ROOMART = {
+  base: 'room/',
+  v: '1796824000',
+  fullBleed: [
+    'genkan', 'ima', 'konbini', 'kyoushitsu', 'senmen',
+    'daidokoro', 'cafe', 'kodomo', 'panya', 'washitsu',
+    'toshoshitsu', 'sento', 'hanaya', 'dagashiya', 'hokenshitsu',
+  ],
+  rooms: {
+    genkan: ['bench', 'getabako', 'shelf'],
+    ima: [],
+    konbini: [],
+    kyoushitsu: [],
+    senmen: [],
+    daidokoro: [],
+    cafe: [],
+    kodomo: [],
+    panya: [],
+    washitsu: [],
+    toshoshitsu: [],
+    sento: [],
+    hanaya: [],
+    dagashiya: [],
+    hokenshitsu: [],
+  },
+};

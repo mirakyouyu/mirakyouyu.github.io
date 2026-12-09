@@ -312,13 +312,13 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
 
 <script src="svg_fallback.js"></script>
-<script src="items.js?v=k6"></script>
+<script src="items.js?v=k7"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k5"></script>
-<script src="levels.js?v=9" onerror="window.OKT_LEVELS={}"></script>
-<script src="room_manifest.js?v=m8" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m9"></script>
+<script src="levels.js?v=10" onerror="window.OKT_LEVELS={}"></script>
+<script src="room_manifest.js?v=m10" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m10"></script>
 <script src="admob.js?v=1"></script>
 <script src="telemetry.js?v=1"></script>
 <script>
@@ -351,7 +351,7 @@ function levelConfig(lv){
   const fixed = FIXED_LEVELS[L];
   if (fixed) return { lv: L, r: fixed.room, s: fixed.stage, block: Math.floor((L - 1) / 5), fixed: true };
   const block = Math.floor((L - 1) / 5);
-  return { lv: L, r: block % ROOMS.length, s: (L - 1) % 5, block, fixed: false };
+  return { lv: L, r: (L - 1) % ROOMS.length, s: (L - 1) % 5, block, fixed: false };
 }
 function loadLevel(scene, lv){
   const fixed = FIXED_LEVELS[lv];

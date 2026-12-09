@@ -394,435 +394,25 @@
     },
 
     // -----------------------------------------------------------------------
-    // 2. 台所 (daidokoro)
-    // -----------------------------------------------------------------------
-    daidokoro: {
-      name: '台所',
-      floorHeight() { return 0; },
-      renderBackground() {
-        let s = renderWallsAndBase('#fdf5e8', '#f5e8d4', '#d4aa7d', '#c9ae8f');
-        // 市松模様のキッチンタイル床
-        s += renderTileFloor(0, 0, 10, 10, 0, '#faf0de', '#f0dfc4', 1.25);
-        // キッチンマット
-        s += poly([pt(2.3, 1.6, 0.02), pt(3.3, 1.6, 0.02), pt(3.3, 6.2, 0.02), pt(2.3, 6.2, 0.02)], '#98c2a8', 2.4);
-        s += line(pt(2.55, 1.75, 0.03), pt(2.55, 6.05, 0.03), '#f6f0e2', 2);
-        s += line(pt(3.05, 1.75, 0.03), pt(3.05, 6.05, 0.03), '#f6f0e2', 2);
-        // 左の壁：キッチン出窓とカフェカーテン
-        s += renderLeftWindow(1.5, 4.6, 2.3, 4.0, '#f2b880', '#d1edf9');
-        // 右の壁：タイルパネルと壁掛け時計
-        s += poly([pt(4.8, 0, 1.6), pt(8.8, 0, 1.6), pt(8.8, 0, 3.1), pt(4.8, 0, 3.1)], '#fff9f0', 2);
-        s += renderWallClock(7.0, 3.8);
-        return s;
-      },
-      furniture: [
-        {
-          id: 'kitchen',
-          name: 'kitchen',
-          x0: 0.2, y0: 0.3, x1: 2.0, y1: 6.8, h0: 0, h1: 1.55,
-          surfaces: [{ name: 'kitchen', x0: 0.5, y0: 2.4, x1: 2.0, y1: 6.8, h: 1.55, margin: 0.45 }],
-          render() {
-            let s = floorShadow(0.2, 0.3, 2.0, 6.8, 0, 0.14);
-            // キャビネット本体
-            s += isoBox(0.2, 0.3, 2.0, 6.8, 0, 1.45, { top: '#fff8ec', left: '#9cc2ab', right: '#85ad96' }, 3);
-            // 天板
-            s += isoBox(0.15, 0.25, 2.08, 6.85, 1.42, 1.55, { top: '#fff9ef', left: '#e6dbc8', right: '#d4c6b0' }, 2.6);
-            // シンク（奥側 y: 1.0..2.8）
-            s += poly([pt(0.55, 1.0, 1.56), pt(1.7, 1.0, 1.56), pt(1.7, 2.7, 1.56), pt(0.55, 2.7, 1.56)], '#cfdce0', 2.4);
-            // 蛇口
-            const f1 = worldToScene(0.55, 1.85, 1.56);
-            const f2 = worldToScene(0.55, 1.85, 2.15);
-            const f3 = worldToScene(0.95, 1.85, 1.95);
-            s += `<path d="M ${f1.sx.toFixed(1)} ${f1.sy.toFixed(1)} L ${f2.sx.toFixed(1)} ${f2.sy.toFixed(1)} Q ${((f2.sx + f3.sx) / 2).toFixed(1)} ${(f2.sy - 12).toFixed(1)} ${f3.sx.toFixed(1)} ${f3.sy.toFixed(1)}" fill="none" stroke="#80949c" stroke-width="5" stroke-linecap="round"/>`;
-            // コンロ（手前側 y: 4.5..6.3）
-            s += poly([pt(0.5, 4.5, 1.56), pt(1.75, 4.5, 1.56), pt(1.75, 6.3, 1.56), pt(0.5, 6.3, 1.56)], '#67625e', 2.2);
-            const b1 = worldToScene(1.12, 5.05, 1.57);
-            const b2 = worldToScene(1.12, 5.8, 1.57);
-            s += `<ellipse cx="${b1.sx.toFixed(1)}" cy="${b1.sy.toFixed(1)}" rx="15" ry="8" fill="#4a4643" stroke="#d5cfc7" stroke-width="2"/>`;
-            s += `<ellipse cx="${b2.sx.toFixed(1)}" cy="${b2.sy.toFixed(1)}" rx="13" ry="7" fill="#4a4643" stroke="#d5cfc7" stroke-width="2"/>`;
-            // 扉の区切り
-            for (const y of [2.0, 3.6, 5.2]) {
-              s += line(pt(2.0, y, 0.12), pt(2.0, y, 1.35), INK, 2);
-            }
-            return s;
-          },
-        },
-        {
-          id: 'fridge',
-          name: 'fridge',
-          x0: 2.4, y0: 0.2, x1: 4.3, y1: 2.0, h0: 0, h1: 3.0,
-          surfaces: [],
-          render() {
-            let s = floorShadow(2.4, 0.2, 4.3, 2.0, 0, 0.15);
-            s += isoBox(2.4, 0.2, 4.3, 2.0, 0, 3.0, { top: '#fffaf0', left: '#f6ebd7', right: '#e2d3ba' }, 3.2);
-            // 冷凍室・冷蔵室の区切り線
-            s += line(pt(2.45, 2.0, 1.15), pt(4.25, 2.0, 1.15), INK, 2.5);
-            // 取っ手
-            s += line(pt(2.72, 2.0, 1.45), pt(2.72, 2.0, 2.2), '#d1a87e', 5);
-            s += line(pt(2.72, 2.0, 0.45), pt(2.72, 2.0, 0.9), '#d1a87e', 5);
-            // マグネットメモ
-            s += poly([pt(3.4, 2.01, 2.0), pt(3.95, 2.01, 2.0), pt(3.95, 2.01, 2.48), pt(3.4, 2.01, 2.48)], '#ffe49e', 1.8);
-            const m = worldToScene(3.68, 2.01, 2.42);
-            s += `<circle cx="${m.sx.toFixed(1)}" cy="${m.sy.toFixed(1)}" r="4" fill="#e57264" stroke="${INK}" stroke-width="1.5"/>`;
-            return s;
-          },
-        },
-        {
-          id: 'cupboard',
-          name: 'cupboard',
-          x0: 5.2, y0: 0.2, x1: 8.4, y1: 1.8, h0: 0, h1: 1.75,
-          surfaces: [{ name: 'cupboard', x0: 5.2, y0: 0.2, x1: 8.4, y1: 1.8, h: 1.75, margin: 0.35 }],
-          render() {
-            let s = floorShadow(5.2, 0.2, 8.4, 1.8, 0, 0.14);
-            s += isoBox(5.2, 0.2, 8.4, 1.8, 0, 1.75, { top: '#f5dec2', left: '#e3be92', right: '#cfa476' }, 3);
-            // ガラス扉の窓2枚
-            s += poly([pt(5.45, 1.8, 0.55), pt(6.65, 1.8, 0.55), pt(6.65, 1.8, 1.5), pt(5.45, 1.8, 1.5)], '#dceef2', 2.2);
-            s += poly([pt(6.95, 1.8, 0.55), pt(8.15, 1.8, 0.55), pt(8.15, 1.8, 1.5), pt(6.95, 1.8, 1.5)], '#dceef2', 2.2);
-            // 中のお皿のシルエット
-            s += line(pt(5.6, 1.8, 1.0), pt(6.5, 1.8, 1.0), '#fff9ef', 3);
-            s += line(pt(7.1, 1.8, 1.0), pt(8.0, 1.8, 1.0), '#fff9ef', 3);
-            return s;
-          },
-        },
-        {
-          id: 'chair1',
-          name: 'chair1',
-          x0: 5.4, y0: 3.1, x1: 6.8, y1: 4.2, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair1', x0: 5.5, y0: 3.45, x1: 6.7, y1: 4.2, h: 0.85, margin: 0.3 }],
-          render() {
-            let s = floorShadow(5.4, 3.1, 6.8, 4.2, 0, 0.1);
-            // 脚4本
-            for (const [lx, ly] of [[5.5, 3.2], [6.55, 3.2], [5.5, 3.95], [6.55, 3.95]]) {
-              s += isoBox(lx, ly, lx + 0.16, ly + 0.16, 0, 0.72, { top: '#d9b084', left: '#c99c6e', right: '#b38559' }, 2);
-            }
-            // 背もたれ（奥側 y = 3.1）
-            s += isoBox(5.45, 3.1, 6.75, 3.3, 0.75, 1.55, { top: '#f0cf9f', left: '#dfb37f', right: '#ca9a67' }, 2.6);
-            // 座面
-            s += isoBox(5.4, 3.1, 6.8, 4.2, 0.68, 0.85, { top: '#f7dec0', left: '#e3be92', right: '#cda274' }, 2.8);
-            return s;
-          },
-        },
-        {
-          id: 'table',
-          name: 'dining_table',
-          x0: 4.5, y0: 4.4, x1: 7.7, y1: 7.0, h0: 0, h1: 1.3,
-          surfaces: [{ name: 'dining_table', x0: 4.5, y0: 4.4, x1: 7.7, y1: 7.0, h: 1.3, margin: 0.6 }],
-          render() {
-            let s = floorShadow(4.5, 4.4, 7.7, 7.0, 0, 0.18);
-            // 脚4本
-            for (const [lx, ly] of [[4.7, 4.6], [7.3, 4.6], [4.7, 6.6], [7.3, 6.6]]) {
-              s += isoBox(lx, ly, lx + 0.22, ly + 0.22, 0, 1.15, { top: '#d9ae80', left: '#c99b6d', right: '#b28457' }, 2.4);
-            }
-            // 天板
-            s += isoBox(4.5, 4.4, 7.7, 7.0, 1.12, 1.3, { top: '#f6dcba', left: '#e3bd8f', right: '#cda172' }, 3.2);
-            // テーブルランナー
-            s += poly([pt(5.55, 4.45, 1.31), pt(6.65, 4.45, 1.31), pt(6.65, 6.95, 1.31), pt(5.55, 6.95, 1.31)], '#f0a684', 2);
-            return s;
-          },
-        },
-        {
-          id: 'chair2',
-          name: 'chair2',
-          x0: 5.4, y0: 7.2, x1: 6.8, y1: 8.3, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair2', x0: 5.5, y0: 7.2, x1: 6.7, y1: 7.95, h: 0.85, margin: 0.3 }],
-          render() {
-            let s = floorShadow(5.4, 7.2, 6.8, 8.3, 0, 0.1);
-            for (const [lx, ly] of [[5.5, 7.3], [6.55, 7.3], [5.5, 8.05], [6.55, 8.05]]) {
-              s += isoBox(lx, ly, lx + 0.16, ly + 0.16, 0, 0.72, { top: '#d9b084', left: '#c99c6e', right: '#b38559' }, 2);
-            }
-            // 座面
-            s += isoBox(5.4, 7.2, 6.8, 8.3, 0.68, 0.85, { top: '#f7dec0', left: '#e3be92', right: '#cda274' }, 2.8);
-            // 背もたれ（手前側 y = 8.1..8.3）
-            s += isoBox(5.45, 8.12, 6.75, 8.3, 0.85, 1.55, { top: '#f0cf9f', left: '#dfb37f', right: '#ca9a67' }, 2.6);
-            return s;
-          },
-        },
-      ],
-    },
-
-    // -----------------------------------------------------------------------
-    // 3. 子ども部屋 (kodomo)
-    // -----------------------------------------------------------------------
-    kodomo: {
-      name: '子ども部屋',
-      floorHeight() { return 0; },
-      renderBackground() {
-        let s = renderWallsAndBase('#fff6e5', '#f7ebd5', '#deb687', '#d1b594');
-        // 明るいフローリング
-        s += renderWoodFloor(0, 0, 10, 10, 0, '#f3dcb4', '#ebd0a2');
-        // 丸いラグ（手前中央）
-        const rc = worldToScene(5.6, 6.0, 0.02);
-        s += `<ellipse cx="${rc.sx.toFixed(1)}" cy="${rc.sy.toFixed(1)}" rx="158" ry="82" fill="#f6c7b6" stroke="${INK}" stroke-width="3"/>`;
-        s += `<ellipse cx="${rc.sx.toFixed(1)}" cy="${rc.sy.toFixed(1)}" rx="128" ry="66" fill="#fae2c6" stroke="#e49b83" stroke-width="2.5" stroke-dasharray="8 6"/>`;
-        s += `<ellipse cx="${rc.sx.toFixed(1)}" cy="${rc.sy.toFixed(1)}" rx="84" ry="43" fill="#fff3e0" stroke="none"/>`;
-
-        // 左の壁：大きな窓と水玉カーテン
-        s += renderLeftWindow(3.5, 7.0, 2.2, 4.1, '#f4b092', '#cdebfb');
-        // 右の壁：お絵描きボード＆三角フラッグガーランド
-        s += poly([pt(1.2, 0, 2.3), pt(3.8, 0, 2.3), pt(3.8, 0, 3.9), pt(1.2, 0, 3.9)], '#e2b583', 2.8);
-        s += poly([pt(1.38, 0, 2.48), pt(3.62, 0, 2.48), pt(3.62, 0, 3.72), pt(1.38, 0, 3.72)], '#fffdf7', 2);
-        // 絵の落書き（お日さまとおうち）
-        const sun = worldToScene(2.0, 0, 3.35);
-        s += `<circle cx="${sun.sx.toFixed(1)}" cy="${sun.sy.toFixed(1)}" r="9" fill="#ffd26a" stroke="#e59a3c" stroke-width="2"/>`;
-        // ガーランド
-        const flags = ['#f28c7d', '#f5ce69', '#8cc99b', '#87bfd9', '#e3a5c7'];
-        s += line(pt(4.5, 0, 4.3), pt(9.2, 0, 4.3), INK, 2);
-        for (let i = 0; i < 5; i++) {
-          const fx = 4.9 + i * 0.85;
-          s += poly([pt(fx, 0, 4.3), pt(fx + 0.55, 0, 4.3), pt(fx + 0.27, 0, 3.75)], flags[i], 2);
-        }
-        return s;
-      },
-      furniture: [
-        {
-          id: 'bed',
-          name: 'bed',
-          x0: 0.2, y0: 0.3, x1: 3.6, y1: 2.7, h0: 0, h1: 1.05,
-          surfaces: [{ name: 'bed', x0: 0.7, y0: 0.5, x1: 3.0, y1: 2.5, h: 1.05, margin: 0.35 }],
-          render() {
-            let s = floorShadow(0.2, 0.3, 3.6, 2.7, 0, 0.16);
-            // ヘッドボード（左壁側 x: 0.2..0.45）
-            s += isoBox(0.2, 0.3, 0.48, 2.7, 0, 1.9, { top: '#f0cf9f', left: '#deb480', right: '#c79b68' }, 3);
-            // ベッド枠＋マットレス
-            s += isoBox(0.45, 0.3, 3.6, 2.7, 0.22, 0.88, { top: '#fffaf0', left: '#e6c196', right: '#cfa476' }, 3);
-            // 掛け布団（水色×白ストライプ風）
-            s += isoBox(1.35, 0.26, 3.64, 2.74, 0.65, 1.05, { top: '#a7d7e8', left: '#8dc1d4', right: '#78acc0' }, 3);
-            s += poly([pt(1.35, 0.26, 1.06), pt(1.9, 0.26, 1.06), pt(1.9, 2.74, 1.06), pt(1.35, 2.74, 1.06)], '#fff7e8', 2.4);
-            // 枕
-            s += isoBox(0.55, 0.65, 1.25, 2.35, 0.88, 1.18, { top: '#fff4d6', left: '#f0dcad', right: '#dfc692' }, 2.6);
-            return s;
-          },
-        },
-        {
-          id: 'desk',
-          name: 'desk',
-          x0: 5.0, y0: 0.2, x1: 8.0, y1: 2.0, h0: 0, h1: 1.35,
-          surfaces: [{ name: 'desk', x0: 5.0, y0: 0.2, x1: 8.0, y1: 2.0, h: 1.35, margin: 0.55 }],
-          render() {
-            let s = floorShadow(5.0, 0.2, 8.0, 2.0, 0, 0.14);
-            // 左脚パネル
-            s += isoBox(5.05, 0.25, 5.3, 1.95, 0, 1.22, { top: '#e7c59a', left: '#d4ab7c', right: '#be9466' }, 2.6);
-            // 右側の引き出しワゴン
-            s += isoBox(7.0, 0.25, 7.95, 1.95, 0, 1.22, { top: '#f0d1a8', left: '#deb585', right: '#c99c6b' }, 2.8);
-            s += line(pt(7.05, 1.95, 0.42), pt(7.9, 1.95, 0.42), INK, 2);
-            s += line(pt(7.05, 1.95, 0.82), pt(7.9, 1.95, 0.82), INK, 2);
-            // 天板
-            s += isoBox(5.0, 0.2, 8.0, 2.0, 1.18, 1.35, { top: '#f7e1c2', left: '#e3be92', right: '#cca274' }, 3);
-            // 奥の上棚バー
-            s += isoBox(5.05, 0.2, 7.95, 0.55, 1.35, 1.85, { top: '#f2d3aa', left: '#deb585', right: '#c79b6b' }, 2.6);
-            return s;
-          },
-        },
-        {
-          id: 'chair',
-          name: 'desk_chair',
-          x0: 5.9, y0: 2.2, x1: 7.1, y1: 3.4, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'chair', x0: 6.0, y0: 2.2, x1: 7.0, y1: 3.1, h: 0.85, margin: 0.28 }],
-          render() {
-            let s = floorShadow(5.9, 2.2, 7.1, 3.4, 0, 0.1);
-            for (const [lx, ly] of [[6.0, 2.3], [6.85, 2.3], [6.0, 3.15], [6.85, 3.15]]) {
-              s += isoBox(lx, ly, lx + 0.15, ly + 0.15, 0, 0.72, { top: '#d8b084', left: '#c79b6c', right: '#b28456' }, 2);
-            }
-            s += isoBox(5.9, 2.2, 7.1, 3.4, 0.68, 0.85, { top: '#f6d28b', left: '#e5ba6c', right: '#cfa256' }, 2.6);
-            s += isoBox(5.95, 3.22, 7.05, 3.4, 0.85, 1.5, { top: '#f6d28b', left: '#e5ba6c', right: '#cfa256' }, 2.6);
-            return s;
-          },
-        },
-        {
-          id: 'bookshelf',
-          name: 'bookshelf',
-          x0: 0.2, y0: 3.9, x1: 1.6, y1: 6.8, h0: 0, h1: 2.05,
-          surfaces: [{ name: 'bookshelf', x0: 0.2, y0: 3.9, x1: 1.6, y1: 6.8, h: 2.05, margin: 0.35 }],
-          render() {
-            return renderBookshelf(0.2, 3.9, 1.6, 6.8, 0, 2.05, { top: '#f5dec0', left: '#e2bc8e', right: '#cca072' });
-          },
-        },
-        {
-          id: 'toybox',
-          name: 'toybox',
-          x0: 0.3, y0: 7.3, x1: 1.9, y1: 9.1, h0: 0, h1: 1.0,
-          surfaces: [{ name: 'toybox', x0: 0.3, y0: 7.3, x1: 1.9, y1: 9.1, h: 1.0, margin: 0.35 }],
-          render() {
-            let s = floorShadow(0.3, 7.3, 1.9, 9.1, 0, 0.12);
-            s += isoBox(0.3, 7.3, 1.9, 9.1, 0, 0.85, { top: '#f9e3a8', left: '#f2c76e', right: '#dfb057' }, 3);
-            // フタ
-            s += isoBox(0.24, 7.24, 1.96, 9.16, 0.82, 1.0, { top: '#f3a183', left: '#e0896b', right: '#c97458' }, 2.8);
-            // 星のワンポイント（右側面）
-            const st = worldToScene(1.91, 8.2, 0.45);
-            s += `<circle cx="${st.sx.toFixed(1)}" cy="${st.sy.toFixed(1)}" r="8" fill="#fff6de" stroke="${INK}" stroke-width="2"/>`;
-            return s;
-          },
-        },
-      ],
-    },
-
-    // -----------------------------------------------------------------------
-    // 4. 居間 (ima)
-    // -----------------------------------------------------------------------
-    ima: {
-      name: '居間',
-      floorHeight() { return 0; },
-      renderBackground() {
-        let s = renderWallsAndBase('#f4eedb', '#ebe2cb', '#b88f63', '#bca284');
-        // 和モダンな畳（2x2 + 縁）
-        const mats = [
-          [0, 0, 5, 5, '#cfd8a5'],
-          [5, 0, 10, 5, '#c6d19c'],
-          [0, 5, 5, 10, '#c6d19c'],
-          [5, 5, 10, 10, '#cfd8a5'],
-        ];
-        for (const [x0, y0, x1, y1, col] of mats) {
-          s += poly([pt(x0, y0, 0), pt(x1, y0, 0), pt(x1, y1, 0), pt(x0, y1, 0)], col, 2.4);
-          // 畳の目
-          for (let k = 0.5; k < 5; k += 0.65) {
-            if ((x0 === 0 && y0 === 0) || (x0 === 5 && y0 === 5)) {
-              s += line(pt(x0 + k, y0, 0), pt(x0 + k, y1, 0), 'rgba(92,108,62,0.16)', 1.2);
-            } else {
-              s += line(pt(x0, y0 + k, 0), pt(x1, y0 + k, 0), 'rgba(92,108,62,0.16)', 1.2);
-            }
-          }
-          // 畳の縁（へり）
-          s += poly([pt(x0, y0, 0), pt(x1, y0, 0), pt(x1, y1, 0), pt(x0, y1, 0)], 'none', 4.5);
-        }
-        // 外縁
-        s += line(pt(5, 0, 0), pt(5, 10, 0), '#7a8f63', 5);
-        s += line(pt(0, 5, 0), pt(10, 5, 0), '#7a8f63', 5);
-        s += poly([pt(0, 0, 0), pt(10, 0, 0), pt(10, 10, 0), pt(0, 10, 0)], 'none', 3.5);
-
-        // 左の壁：障子風の大きな窓
-        s += poly([pt(0, 5.2, 1.3), pt(0, 8.8, 1.3), pt(0, 8.8, 4.1), pt(0, 5.2, 4.1)], '#b88b5e', 3);
-        s += poly([pt(0, 5.4, 1.48), pt(0, 8.6, 1.48), pt(0, 8.6, 3.92), pt(0, 5.4, 3.92)], '#fffaf0', 2.4);
-        for (const sy of [6.2, 7.0, 7.8]) {
-          s += line(pt(0, sy, 1.48), pt(0, sy, 3.92), '#cfa97e', 2.2);
-        }
-        for (const sz of [2.1, 2.7, 3.3]) {
-          s += line(pt(0, 5.4, sz), pt(0, 8.6, sz), '#cfa97e', 2.2);
-        }
-        // 右の壁：和モダンなアート額と丸時計
-        s += poly([pt(1.0, 0, 2.2), pt(2.4, 0, 2.2), pt(2.4, 0, 3.8), pt(1.0, 0, 3.8)], '#b98b5d', 2.6);
-        s += poly([pt(1.16, 0, 2.36), pt(2.24, 0, 2.36), pt(2.24, 0, 3.64), pt(1.16, 0, 3.64)], '#faf3e4', 1.8);
-        const mt = worldToScene(1.7, 0, 3.0);
-        s += `<circle cx="${mt.sx.toFixed(1)}" cy="${(mt.sy - 8).toFixed(1)}" r="10" fill="#e5866b"/>`;
-        s += renderWallClock(8.2, 3.6);
-        return s;
-      },
-      furniture: [
-        {
-          id: 'bookshelf',
-          name: 'bookshelf',
-          x0: 0.2, y0: 1.4, x1: 1.6, y1: 4.6, h0: 0, h1: 2.0,
-          surfaces: [{ name: 'bookshelf', x0: 0.2, y0: 1.4, x1: 1.6, y1: 4.6, h: 2.0, margin: 0.35 }],
-          render() {
-            return renderBookshelf(0.2, 1.4, 1.6, 4.6, 0, 2.0, { top: '#deb88b', left: '#c89b6b', right: '#b28354' });
-          },
-        },
-        {
-          id: 'tvstand',
-          name: 'tvstand',
-          x0: 2.7, y0: 0.2, x1: 6.5, y1: 1.8, h0: 0, h1: 1.05,
-          surfaces: [
-            { name: 'tvstand', x0: 2.7, y0: 0.2, x1: 3.5, y1: 1.8, h: 1.05, margin: 0.22 },
-            { name: 'tvstand', x0: 5.7, y0: 0.2, x1: 6.5, y1: 1.8, h: 1.05, margin: 0.22 },
-          ],
-          render() {
-            let s = floorShadow(2.7, 0.2, 6.5, 1.8, 0, 0.14);
-            // テレビ台
-            s += isoBox(2.7, 0.2, 6.5, 1.8, 0, 1.05, { top: '#e2bd91', left: '#cc9f70', right: '#b6895b' }, 3);
-            // デッキ収納の窪み
-            s += poly([pt(3.8, 1.8, 0.25), pt(5.4, 1.8, 0.25), pt(5.4, 1.8, 0.8), pt(3.8, 1.8, 0.8)], '#6c5a4c', 2);
-            // テレビスタンド脚
-            s += isoBox(4.3, 0.7, 4.9, 1.1, 1.05, 1.25, { top: '#6d6660', left: '#5b544e', right: '#4c4540' }, 2.2);
-            // テレビ本体
-            s += isoBox(3.55, 0.65, 5.65, 1.0, 1.22, 2.52, { top: '#6a6560', left: '#58534e', right: '#48433f' }, 3);
-            // 画面
-            s += poly([pt(3.7, 1.01, 1.36), pt(5.5, 1.01, 1.36), pt(5.5, 1.01, 2.38), pt(3.7, 1.01, 2.38)], '#7da5b2', 2);
-            // 画面のハイライト
-            s += line(pt(3.95, 1.02, 2.15), pt(4.45, 1.02, 1.6), 'rgba(255,255,255,0.4)', 4);
-            return s;
-          },
-        },
-        {
-          id: 'plant',
-          name: 'plant',
-          x0: 7.5, y0: 0.4, x1: 8.9, y1: 1.8, h0: 0, h1: 2.3,
-          surfaces: [],
-          render() {
-            return renderPlant(7.5, 0.4, 8.9, 1.8, 0, 2.3);
-          },
-        },
-        {
-          id: 'zabuton1',
-          name: 'zabuton',
-          x0: 4.5, y0: 2.7, x1: 5.9, y1: 3.9, h0: 0, h1: 0.22,
-          surfaces: [{ name: 'zabuton', x0: 4.5, y0: 2.7, x1: 5.9, y1: 3.9, h: 0.22, margin: 0.3 }],
-          render() {
-            return floorShadow(4.5, 2.7, 5.9, 3.9, 0, 0.08) +
-              isoBox(4.5, 2.7, 5.9, 3.9, 0, 0.22, { top: '#e7977e', left: '#d48269', right: '#bf6e56' }, 2.6);
-          },
-        },
-        {
-          id: 'zabuton2',
-          name: 'zabuton',
-          x0: 2.0, y0: 5.0, x1: 3.2, y1: 6.4, h0: 0, h1: 0.22,
-          surfaces: [{ name: 'zabuton', x0: 2.0, y0: 5.0, x1: 3.2, y1: 6.4, h: 0.22, margin: 0.3 }],
-          render() {
-            return floorShadow(2.0, 5.0, 3.2, 6.4, 0, 0.08) +
-              isoBox(2.0, 5.0, 3.2, 6.4, 0, 0.22, { top: '#8db8b2', left: '#78a39d', right: '#668f89' }, 2.6);
-          },
-        },
-        {
-          id: 'kotatsu',
-          name: 'kotatsu',
-          x0: 3.6, y0: 4.2, x1: 6.8, y1: 7.2, h0: 0, h1: 0.85,
-          surfaces: [{ name: 'kotatsu', x0: 3.9, y0: 4.5, x1: 6.5, y1: 6.9, h: 0.85, margin: 0.38 }],
-          render() {
-            let s = floorShadow(3.5, 4.1, 6.9, 7.3, 0, 0.16);
-            // こたつ布団（少し広がって垂れる形）
-            s += poly([pt(3.55, 7.25, 0), pt(6.85, 7.25, 0), pt(6.55, 6.95, 0.72), pt(3.85, 6.95, 0.72)], '#d87a68', 3);
-            s += poly([pt(6.85, 4.15, 0), pt(6.85, 7.25, 0), pt(6.55, 6.95, 0.72), pt(6.55, 4.45, 0.72)], '#c06554', 3);
-            s += poly([pt(3.85, 4.45, 0.72), pt(6.55, 4.45, 0.72), pt(6.55, 6.95, 0.72), pt(3.85, 6.95, 0.72)], '#e88d7a', 3);
-            // 布団の格子ステッチ
-            s += line(pt(5.2, 6.95, 0.72), pt(5.2, 7.25, 0), '#f6d8b8', 2.2);
-            s += line(pt(6.55, 5.7, 0.72), pt(6.85, 5.7, 0), '#f6d8b8', 2.2);
-            // 木目のこたつ天板
-            s += isoBox(3.92, 4.52, 6.48, 6.88, 0.7, 0.85, { top: '#edd0a4', left: '#d9b382', right: '#c39a68' }, 3);
-            return s;
-          },
-        },
-        {
-          id: 'zabuton3',
-          name: 'zabuton',
-          x0: 7.2, y0: 5.0, x1: 8.4, y1: 6.4, h0: 0, h1: 0.22,
-          surfaces: [{ name: 'zabuton', x0: 7.2, y0: 5.0, x1: 8.4, y1: 6.4, h: 0.22, margin: 0.3 }],
-          render() {
-            return floorShadow(7.2, 5.0, 8.4, 6.4, 0, 0.08) +
-              isoBox(7.2, 5.0, 8.4, 6.4, 0, 0.22, { top: '#e9c87a', left: '#d6b262', right: '#c19c4e' }, 2.6);
-          },
-        },
-      ],
-    },
-    // -----------------------------------------------------------------------
-    // 5. 居間 (ima) - フルブリード背景 + 大きな家具のみ
+    // 2. 居間 (ima) - フルブリード背景
     // -----------------------------------------------------------------------
     ima: {
       name: '居間',
       floorHeight() { return 0; },
       isFloorBlocked(gx, gy) {
         const p = worldToScene(gx, gy, 0);
-        // 壁より奥（巾木ラインより上）には床アイテムを置かない
         return p.sy < 430 + Math.abs(p.sx - 560) * 0.49;
       },
       renderBackground() { return renderWallsAndBase('#f9efc9', '#f3d8bc', '#b6895b', '#d9b584'); },
       furniture: [
         {
-          id: 'sofa',
-          name: 'sofa',
+          id: 'sofa', name: 'sofa',
           x0: 0.8, y0: 3.0, x1: 3.0, y1: 7.5, h0: 0, h1: 0.72,
           surfaces: [{ name: 'sofa', x0: 1.1, y0: 3.4, x1: 2.7, y1: 7.0, h: 0.72, margin: 0.25 }],
           render() { return ''; },
         },
         {
-          id: 'tvstand',
-          name: 'tvstand',
+          id: 'tvstand', name: 'tvstand',
           x0: 1.2, y0: 0.4, x1: 5.2, y1: 2.2, h0: 0, h1: 0.68,
           surfaces: [{ name: 'tvstand', x0: 1.5, y0: 0.7, x1: 4.9, y1: 1.9, h: 0.68, margin: 0.22 }],
           render() { return ''; },
@@ -830,22 +420,197 @@
       ],
     },
     // -----------------------------------------------------------------------
-    // 6. 洗面所 (senmen) - フルブリード背景 + 大きな家具のみ
+    // 3. コンビニ (konbini) - フルブリード背景
+    // -----------------------------------------------------------------------
+    konbini: {
+      name: 'コンビニ',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 345 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx < 565 && p.sy < 402 + (565 - p.sx) * 0.49) return true;
+        if (p.sx > 935 && p.sy < 638) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fff9ec', '#f6efe0', '#c8b89d', '#eee8dc'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 4. 学校の教室 (kyoushitsu) - フルブリード背景
+    // -----------------------------------------------------------------------
+    kyoushitsu: {
+      name: '学校の教室',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 342 + Math.abs(p.sx - 560) * 0.49) return true;
+        if (p.sx > 210 && p.sx < 440 && p.sy < 568) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#f9f0d8', '#f0e2c4', '#a87d52', '#d7b285'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 5. 洗面所 (senmen) - フルブリード背景
     // -----------------------------------------------------------------------
     senmen: {
       name: '洗面所',
       floorHeight() { return 0; },
       isFloorBlocked(gx, gy) {
         const p = worldToScene(gx, gy, 0);
-        // 壁より奥（巾木ラインより上）
         if (p.sy < 345 + Math.abs(p.sx - 560) * 0.51) return true;
-        // ドラム式洗濯機の本体（前面ドアに物が浮かないように除外）
         if (p.sx > 620 && p.sx < 845 && p.sy < 518) return true;
-        // 洗面台の本体（扉・シンク上に物が浮かないように除外）
         if (p.sx < 365 && p.sy < 575) return true;
         return false;
       },
       renderBackground() { return renderWallsAndBase('#e6f7ee', '#cbe6f5', '#c8a682', '#e8e4da'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 6. 台所 (daidokoro) - フルブリード背景（刷新版）
+    // -----------------------------------------------------------------------
+    daidokoro: {
+      name: '台所',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 455 + Math.max(0, p.sx - 560) * 0.49) return true;
+        if (p.sx < 575 && p.sy < 525 + (575 - p.sx) * 0.49) return true;
+        if (p.sx > 638 && p.sx < 845 && p.sy < 638) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fdf4df', '#d7efe2', '#b9936a', '#f6e8be'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 7. カフェ (cafe) - フルブリード背景
+    // -----------------------------------------------------------------------
+    cafe: {
+      name: 'カフェ',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 362 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx < 548 && p.sy < 495 + (548 - p.sx) * 0.48) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#f9eed8', '#f0dec0', '#a9794c', '#d4a977'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 8. 子ども部屋 (kodomo) - フルブリード背景（刷新版）
+    // -----------------------------------------------------------------------
+    kodomo: {
+      name: '子ども部屋',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 345 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx > 115 && p.sx < 532 && p.sy < 508 + Math.max(0, 525 - p.sx) * 0.52) return true;
+        if (p.sx > 892 && p.sy < 668) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fff6d2', '#d2ecfa', '#c59d6e', '#ecd2a8'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 9. パン屋さん (panya) - フルブリード背景
+    // -----------------------------------------------------------------------
+    panya: {
+      name: 'パン屋さん',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 352 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx < 556 && p.sy < 474 + (556 - p.sx) * 0.48) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fbf0d7', '#f4e4c4', '#b88356', '#e9cfb1'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 10. 和室 (washitsu) - フルブリード背景
+    // -----------------------------------------------------------------------
+    washitsu: {
+      name: '和室',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        return p.sy < 344 + Math.abs(p.sx - 560) * 0.50;
+      },
+      renderBackground() { return renderWallsAndBase('#f3e7c9', '#ece0c0', '#9f7248', '#c6d19c'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 11. 図書室 (toshoshitsu) - フルブリード背景
+    // -----------------------------------------------------------------------
+    toshoshitsu: {
+      name: '図書室',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        return p.sy < 368 + Math.abs(p.sx - 560) * 0.50;
+      },
+      renderBackground() { return renderWallsAndBase('#f7edd6', '#f0e2c4', '#a77c4f', '#d8b484'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 12. 銭湯の脱衣所 (sento) - フルブリード背景
+    // -----------------------------------------------------------------------
+    sento: {
+      name: '銭湯の脱衣所',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        return p.sy < 368 + Math.abs(p.sx - 560) * 0.50;
+      },
+      renderBackground() { return renderWallsAndBase('#f7edd6', '#dcebf3', '#a67b4d', '#dbb788'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 13. お花屋さん (hanaya) - フルブリード背景
+    // -----------------------------------------------------------------------
+    hanaya: {
+      name: 'お花屋さん',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 342 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx > 122 && p.sx < 502 && p.sy < 468 + (502 - p.sx) * 0.48) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fbf3dc', '#e3f1e2', '#9db394', '#e3e2d3'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 14. 駄菓子屋さん (dagashiya) - フルブリード背景
+    // -----------------------------------------------------------------------
+    dagashiya: {
+      name: '駄菓子屋さん',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 378 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx > 138 && p.sx < 516 && p.sy < 460 + (516 - p.sx) * 0.49) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#f5e8c8', '#efe0bc', '#986a40', '#cfc5b4'); },
+      furniture: [],
+    },
+    // -----------------------------------------------------------------------
+    // 15. 保健室 (hokenshitsu) - フルブリード背景
+    // -----------------------------------------------------------------------
+    hokenshitsu: {
+      name: '保健室',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        if (p.sy < 355 + Math.abs(p.sx - 560) * 0.50) return true;
+        if (p.sx > 95 && p.sx < 505 && p.sy < 520 + Math.max(0, 495 - p.sx) * 0.50) return true;
+        if (p.sx > 888 && p.sy < 668) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#fbf3dc', '#f5ebd1', '#b49470', '#eef2e8'); },
       furniture: [],
     },
   };
@@ -1595,6 +1360,9 @@
     // アイテムが上下左右のカメラ表示枠（HUD下〜画面下端・左右端）に100%収まるか判定
     function isItemInSafeArea(item) {
       if (!isFullBleed) return true;
+      if (roomDef.isFloorBlocked && (item.h || 0) <= 0.05 && roomDef.isFloorBlocked(item.gx, item.gy)) {
+        return false;
+      }
       const fp = itemFootprint(item);
       const px = (item.size != null ? item.size : 1) * ITEM_BASE_PX;
       const half = px * 0.50;
