@@ -1321,21 +1321,21 @@
       const floorCandidates = [];
       const surfaceCandidates = [];
 
-      // 1. 床の候補点を格子+ジッターで生成
-      const floorStep = isFullBleed ? 0.46 : 0.52;
-      const wallMargin = 0.55;
-      const furnMargin = 0.36;
+      // 1. 床の候補点を格子+ジッターで生成（1位準拠の高密度配置）
+      const floorStep = isFullBleed ? 0.38 : 0.42;
+      const wallMargin = 0.48;
+      const furnMargin = 0.22;
       const maxGrid = isFullBleed ? 14.5 : (GRID_SIZE - wallMargin);
       for (let gx = wallMargin; gx <= maxGrid; gx += floorStep) {
         for (let gy = wallMargin; gy <= maxGrid; gy += floorStep) {
-          const jx = clamp(gx + (rng() - 0.5) * 0.34, wallMargin, maxGrid);
-          const jy = clamp(gy + (rng() - 0.5) * 0.34, wallMargin, maxGrid);
+          const jx = clamp(gx + (rng() - 0.5) * 0.30, wallMargin, maxGrid);
+          const jy = clamp(gy + (rng() - 0.5) * 0.30, wallMargin, maxGrid);
           if (roomDef.isFloorBlocked && roomDef.isFloorBlocked(jx, jy)) continue;
           if (isInsideAnyFurniture(jx, jy, furnMargin)) continue;
           const h = roomDef.floorHeight ? roomDef.floorHeight(jx, jy) : 0;
           if (isFullBleed) {
             const p = worldToScene(jx, jy, h);
-            if (p.sx < 176 || p.sx > 974 || p.sy < 340 || p.sy > 808) continue;
+            if (p.sx < 164 || p.sx > 986 || p.sy < 330 || p.sy > 842) continue;
           }
           floorCandidates.push({ gx: +jx.toFixed(3), gy: +jy.toFixed(3), h, surface: 'floor' });
         }
@@ -1345,7 +1345,7 @@
       for (const f of sortedFurniture) {
         if (!f.surfaces) continue;
         for (const sf of f.surfaces) {
-          const m = sf.margin != null ? sf.margin : 0.3;
+          const m = sf.margin != null ? sf.margin : 0.22;
           const xMin = sf.x0 + m;
           const xMax = sf.x1 - m;
           const yMin = sf.y0 + m;
@@ -1359,18 +1359,18 @@
             });
             continue;
           }
-          const step = 0.48;
+          const step = 0.36;
           const cols = Math.max(1, Math.round((xMax - xMin) / step) + 1);
           const rows = Math.max(1, Math.round((yMax - yMin) / step) + 1);
           for (let ci = 0; ci < cols; ci++) {
             for (let ri = 0; ri < rows; ri++) {
               const tx = cols === 1 ? 0.5 : ci / (cols - 1);
               const ty = rows === 1 ? 0.5 : ri / (rows - 1);
-              const gx = clamp(xMin + (xMax - xMin) * tx + (rng() - 0.5) * 0.22, xMin, xMax);
-              const gy = clamp(yMin + (yMax - yMin) * ty + (rng() - 0.5) * 0.22, yMin, yMax);
+              const gx = clamp(xMin + (xMax - xMin) * tx + (rng() - 0.5) * 0.18, xMin, xMax);
+              const gy = clamp(yMin + (yMax - yMin) * ty + (rng() - 0.5) * 0.18, yMin, yMax);
               if (isFullBleed) {
                 const p = worldToScene(gx, gy, sf.h);
-                if (p.sx < 176 || p.sx > 974 || p.sy < 332 || p.sy > 808) continue;
+                if (p.sx < 168 || p.sx > 982 || p.sy < 326 || p.sy > 812) continue;
               }
               surfaceCandidates.push({
                 gx: +gx.toFixed(3),
@@ -1395,9 +1395,9 @@
       shuffle(floorCandidates);
       shuffle(surfaceCandidates);
 
-      // 部屋全体に均等に散らばるように最遠点寄りの選択（家具上面と床をバランス良く混ぜる）
+      // 部屋全体に均等に散らばるように最遠点寄りの選択（家具上面と床をバランス良く高密度に混ぜる）
       const selected = [];
-      const surfaceQuota = Math.min(surfaceCandidates.length, Math.max(2, Math.round(target * (isFullBleed ? 0.24 : 0.32))));
+      const surfaceQuota = Math.min(surfaceCandidates.length, Math.max(4, Math.round(target * (isFullBleed ? 0.30 : 0.36))));
 
       function pickSpread(pool, need) {
         const picked = [];
