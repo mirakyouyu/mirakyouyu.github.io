@@ -15,16 +15,76 @@ html,body{margin:0;height:100%;height:100dvh;background:#f6ead6;color:var(--ink)
 button{font-family:inherit;color:inherit}
 .screen{position:fixed;inset:0;display:none}
 .screen.on{display:block}
-/* ホーム */
-#home{overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:center;padding:env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom))}
-.title{margin:34px 0 4px;font-size:36px;font-weight:800;letter-spacing:.06em;text-shadow:0 3px 0 #fff}
-.subtitle{font-size:13px;opacity:.65;margin-bottom:20px}
-.rooms{width:min(440px,92vw);margin:0 auto;display:flex;flex-direction:column;gap:14px}
-.roomcard{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:12px 14px;box-shadow:0 4px 0 var(--ink);text-align:left}
-.roomcard h3{margin:0 0 8px;font-size:19px}
-.stages{display:flex;gap:8px}
-.stbtn{flex:1;height:52px;border-radius:14px;border:3px solid var(--ink);background:#fff;font-size:19px;font-weight:800;box-shadow:0 3px 0 var(--ink)}
-.stbtn.clear{background:#ffe2a8}.stbtn.lock{opacity:.35;box-shadow:none}
+/* ================= ホーム・ショップ・設定（1位アプリ準拠3タブシェル） ================= */
+#home{display:none;flex-direction:column;background:#0a2263}
+#home.on{display:flex}
+.shell-pages{position:relative;flex:1;min-height:0;overflow:hidden}
+.tabpage{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tabpage.on{display:flex}
+.starbg{background-color:#0b2366;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cpath fill='%23103185' d='M24 8l3.6 9.8L38 20l-8.2 6.4L32.2 37 24 31l-8.2 6 2.4-10.6L10 20l10.4-2.2zM72 56l3.6 9.8L86 68l-8.2 6.4L80.2 85 72 79l-8.2 6 2.4-10.6L58 68l10.4-2.2z'/%3E%3C/svg%3E");background-size:96px 96px}
+/* タブ1：ホーム */
+#tabHome{background:url('ui/home_bg.webp?v=1') center/cover no-repeat;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 14px 28px;overflow:hidden}
+.h-top{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;margin:0 auto}
+.avatar-btn{width:54px;height:54px;flex:0 0 54px;border-radius:15px;padding:3px;border:2.5px solid #1655b8;background:linear-gradient(#5ec2ff,#1a74e8);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 #0e3880,0 5px 10px rgba(0,0,0,.3);cursor:pointer;overflow:hidden}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.stat-pill{position:relative;display:flex;align-items:center;height:36px;background:linear-gradient(#ffffff,#e4ebf5);border:2px solid #fff;border-radius:18px;padding:0 14px 0 32px;box-shadow:0 3px 0 rgba(16,42,96,.32),0 4px 8px rgba(0,0,0,.22);font-weight:900;color:#143875;font-size:16px;letter-spacing:.01em;min-width:104px}
+.stat-pill .ico{position:absolute;left:-10px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.stat-pill .ico svg{width:100%;height:100%;display:block}
+.stat-pill .val{margin-left:auto;text-align:right;white-space:nowrap}
+.coin-pill{padding-right:16px;min-width:118px;cursor:pointer}
+.coin-plus{position:absolute;left:14px;bottom:-8px;width:22px;height:22px;border-radius:50%;border:2px solid #0b6d10;background:linear-gradient(#6bf236,#18b808);color:#fff;font-size:16px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #0b5d0f,inset 0 1.5px 0 rgba(255,255,255,.65);pointer-events:none}
+.h-bottom{display:flex;flex-direction:column;align-items:center;padding-bottom:8px}
+.play-btn{width:min(252px,68vw);height:70px;border-radius:22px;border:4px solid #d4dcf8;background:linear-gradient(#5ee822 0%,#28c204 56%,#129c00 100%);box-shadow:inset 0 4px 0 rgba(255,255,255,.55),inset 0 -5px 0 rgba(0,88,0,.45),0 0 0 2.5px #1a377a,0 7px 0 #152f69,0 12px 22px rgba(0,0,0,.38);color:#fff;font-size:30px;font-weight:900;letter-spacing:.04em;text-shadow:0 2.5px 0 #0d6a00,2px 0 0 #0d6a00,-2px 0 0 #0d6a00,0 -1.5px 0 #0d6a00,0 4px 6px rgba(0,0,0,.25);cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.play-btn:active{transform:translateY(4px) scale(.97);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,88,0,.45),0 0 0 2.5px #1a377a,0 3px 0 #152f69,0 6px 12px rgba(0,0,0,.32)}
+/* ショップ・設定 共通ヘッダー */
+.sub-hdr{flex:0 0 auto;background:linear-gradient(#1f8dff,#0c62dc);border-bottom:3px solid #48b4ff;box-shadow:0 4px 12px rgba(0,0,0,.28);padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:center;position:relative;min-height:66px}
+.sub-title{font-size:28px;font-weight:900;color:#fff;letter-spacing:.06em;text-shadow:0 2px 0 #c96b00,2px 0 0 #c96b00,-2px 0 0 #c96b00,0 -2px 0 #c96b00,2px 2px 0 #c96b00,-2px 2px 0 #c96b00,0 4px 0 #113a8c}
+.sub-hdr .stat-pill{position:absolute;left:14px;bottom:11px;min-width:102px;height:34px;font-size:15px}
+/* タブ2：ショップ */
+.shop-grid{width:min(420px,94vw);margin:16px auto 28px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.shop-card{background:linear-gradient(#1a6de8,#0f4bb5);border:3px solid #dce6ff;border-radius:18px;padding:4px;box-shadow:0 0 0 2px #102a6b,0 5px 0 #091d4f,0 8px 14px rgba(0,0,0,.3);display:flex;flex-direction:column;cursor:pointer;transition:transform .08s}
+.shop-card:active{transform:translateY(2px) scale(.98)}
+.shop-top{background:linear-gradient(#fff6dc,#f2e1bc);border-radius:13px 13px 4px 4px;padding:10px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.shop-coins{width:64px;height:52px}
+.shop-amt{font-size:17px;font-weight:900;color:#fff;letter-spacing:-.01em;text-shadow:0 2px 0 #143678,1.8px 0 0 #143678,-1.8px 0 0 #143678,0 -1.5px 0 #143678,1.5px 1.5px 0 #143678,-1.5px 1.5px 0 #143678}
+.shop-buy{margin-top:6px;background:linear-gradient(#66eb28,#1db804);border:2px solid #0f6f05;border-radius:10px;padding:7px 2px;text-align:center;color:#fff;font-size:14px;font-weight:900;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,95,0,.4),0 2px 0 #0a4d03;text-shadow:0 1.5px 0 #0d6202}
+/* タブ3：設定 */
+.set-wrap{width:min(390px,90vw);margin:20px auto 28px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.set-card{width:100%;background:linear-gradient(#1257dc,#0c44bd);border:2.5px solid #2b7cff;border-radius:22px;padding:16px 14px 14px;box-shadow:inset 0 2px 0 rgba(120,190,255,.35),0 6px 16px rgba(0,0,0,.28)}
+.set-toggles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stog{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer;color:#fff;font-size:13px;font-weight:800;text-shadow:0 1.5px 2px rgba(0,0,0,.4)}
+.stog-box{width:62px;height:62px;border-radius:16px;border:3px solid #d5e2ff;background:linear-gradient(#5ee822,#1eb604);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,90,0,.42),0 3px 0 #0c357a;display:flex;align-items:center;justify-content:center;transition:transform .08s,filter .15s}
+.stog-box svg{width:34px;height:34px;fill:#fff;filter:drop-shadow(0 2px 0 rgba(0,70,0,.4))}
+.stog.off .stog-box{background:linear-gradient(#7f93b8,#53658a);box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(25,35,60,.45),0 3px 0 #0c357a}
+.stog:active .stog-box{transform:scale(.94)}
+.set-div{height:2px;background:rgba(120,185,255,.28);margin:14px 0 12px;border-radius:2px}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:0 4px;color:#fff;font-size:17px;font-weight:800;text-shadow:0 1.5px 2px rgba(0,0,0,.35)}
+.sw{position:relative;width:104px;height:34px;border-radius:17px;border:2px solid #093082;background:#0a3591;cursor:pointer;display:flex;align-items:center;padding:0 12px;color:#dbe9ff;font-size:13px;font-weight:900;box-shadow:inset 0 3px 6px rgba(0,0,0,.35)}
+.sw .knob{position:absolute;left:3px;top:3px;width:48px;height:24px;border-radius:12px;background:linear-gradient(#42a9ff,#1068e3);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 2px 4px rgba(0,0,0,.35);transition:transform .18s ease}
+.sw .lbl{margin-left:auto;z-index:1}
+.sw.on{background:#126e10;border-color:#0b4e09;color:#fff}
+.sw.on .knob{transform:translateX(46px);background:linear-gradient(#6bf236,#1eb805)}
+.sw.on .lbl{margin-left:0;margin-right:auto}
+.wide-btn{width:min(286px,82vw);height:54px;border-radius:18px;border:3.5px solid #d6e2ff;background:linear-gradient(#3db4ff,#0b76e8);box-shadow:inset 0 3px 0 rgba(255,255,255,.5),inset 0 -4px 0 rgba(8,54,138,.45),0 0 0 2px #102a6b,0 5px 0 #0a1f52,0 8px 14px rgba(0,0,0,.3);color:#fff;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;text-shadow:0 2px 0 #0d4499,1.5px 0 0 #0d4499,-1.5px 0 0 #0d4499;cursor:pointer;transition:transform .08s}
+.wide-btn.green{background:linear-gradient(#5ee822,#1db804);text-shadow:0 2px 0 #0c6902,1.5px 0 0 #0c6902,-1.5px 0 0 #0c6902;box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,95,0,.45),0 0 0 2px #102a6b,0 5px 0 #0a1f52,0 8px 14px rgba(0,0,0,.3)}
+.wide-btn:active{transform:translateY(3px) scale(.98)}
+.wide-btn svg{width:24px;height:24px;fill:#fff;flex:0 0 24px}
+.set-links{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px}
+.set-links-row{display:flex;gap:18px}
+.set-link{background:none;border:none;color:rgba(130,175,245,.58);font-size:13px;font-weight:800;cursor:pointer;padding:4px 6px}
+/* 下部3タブバー（全タブ共通） */
+.tabbar{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);background:linear-gradient(#1e8cff,#0b5cd1);border-top:3px solid #5bc0ff;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 14px rgba(0,0,0,.3);z-index:30}
+.tabbtn{position:relative;height:66px;border:none;border-right:1.5px solid rgba(8,46,120,.45);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:#fff;padding:4px 0}
+.tabbtn:last-child{border-right:none}
+.tabbtn .tico{width:40px;height:40px;transition:transform .16s ease}
+.tabbtn .tlbl{display:none;font-size:13px;font-weight:900;letter-spacing:.03em;text-shadow:0 1.5px 0 #0a3c8c,1.5px 0 0 #0a3c8c,-1.5px 0 0 #0a3c8c}
+.tabbtn.on{margin-top:-14px;height:80px;background:linear-gradient(#42b8ff 0%,#1578ec 65%,#0f62d4 100%);border:3px solid #bfe8ff;border-bottom:none;border-radius:18px 18px 0 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 -5px 14px rgba(0,0,0,.28);z-index:2}
+.tabbtn.on .tico{width:46px;height:46px;transform:translateY(-2px)}
+.tabbtn.on .tlbl{display:block}
+.coin-reward{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(#fff6d6,#ffe28a);border:2.5px solid #c97a06;border-radius:16px;padding:4px 14px;margin:4px 0 8px;font-size:18px;font-weight:900;color:#7a4300;box-shadow:0 2px 0 #b86a00}
+.lvjump-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.lvjump-btn{height:42px;border-radius:12px;border:2.5px solid #164d7d;background:#fff;font-size:15px;font-weight:900;color:#164d7d;box-shadow:0 2.5px 0 #164d7d;cursor:pointer}
+.lvjump-btn.cur{background:linear-gradient(#5ee822,#1eb804);color:#fff;border-color:#0e6902;box-shadow:0 2.5px 0 #0e6902}
 /* ゲーム */
 #game{background:#f6ead6}
 #sceneBox{position:absolute;inset:0;touch-action:none}
@@ -140,9 +200,77 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 </head>
 <body>
 <div id="home" class="screen on">
-  <div class="title" id="titleText">おうちかたづけ</div>
-  <div class="subtitle">試作 v2</div>
-  <div class="rooms" id="rooms"></div>
+  <div class="shell-pages">
+    <!-- ホームタブ -->
+    <div id="tabHome" class="tabpage on">
+      <div class="h-top">
+        <button class="avatar-btn" id="avatarBtn" aria-label="プロフィール"><img src="ui/avatar.webp?v=1" alt=""></button>
+        <div class="stat-pill" id="lifePill">
+          <span class="ico"><svg viewBox="0 0 48 48"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b6b"/><stop offset="55%" stop-color="#e61c24"/><stop offset="100%" stop-color="#9e0812"/></linearGradient></defs><path d="M24 43C24 43 5 31.5 5 17.5C5 10.5 10.5 5.5 16.5 5.5C20.3 5.5 22.8 7.6 24 10.2C25.2 7.6 27.7 5.5 31.5 5.5C37.5 5.5 43 10.5 43 17.5C43 31.5 24 43 24 43Z" fill="url(#hg)" stroke="#7a0610" stroke-width="2.6"/><ellipse cx="15" cy="14" rx="4.5" ry="2.6" transform="rotate(-28 15 14)" fill="rgba(255,255,255,.55)"/><text x="24" y="29" text-anchor="middle" fill="#fff" font-size="18" font-weight="900" font-family="sans-serif" stroke="#7a0610" stroke-width="1">5</text></svg></span>
+          <span class="val" id="lifeVal">満タン</span>
+        </div>
+        <div class="stat-pill coin-pill" id="homeCoinPill">
+          <span class="ico"><svg viewBox="0 0 48 48"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe869"/><stop offset="55%" stop-color="#ffb81c"/><stop offset="100%" stop-color="#d67800"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#cg)" stroke="#8c4800" stroke-width="2.6"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#fff3a8" stroke-width="2"/><text x="24" y="31" text-anchor="middle" fill="#b35c00" font-size="22" font-weight="900" font-family="sans-serif">$</text></svg></span>
+          <span class="coin-plus">+</span>
+          <span class="val" id="homeCoins">100</span>
+        </div>
+      </div>
+      <div class="h-bottom">
+        <button class="play-btn" id="playBtn">レベル 1</button>
+      </div>
+    </div>
+
+    <!-- ショップタブ -->
+    <div id="tabShop" class="tabpage starbg">
+      <div class="sub-hdr">
+        <div class="stat-pill">
+          <span class="ico"><svg viewBox="0 0 48 48"><defs><linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe869"/><stop offset="55%" stop-color="#ffb81c"/><stop offset="100%" stop-color="#d67800"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#cg2)" stroke="#8c4800" stroke-width="2.6"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#fff3a8" stroke-width="2"/><text x="24" y="31" text-anchor="middle" fill="#b35c00" font-size="22" font-weight="900" font-family="sans-serif">$</text></svg></span>
+          <span class="val" id="shopCoins">100</span>
+        </div>
+        <div class="sub-title">ショップ</div>
+      </div>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+
+    <!-- 設定タブ -->
+    <div id="tabSettings" class="tabpage starbg">
+      <div class="sub-hdr"><div class="sub-title">設定</div></div>
+      <div class="set-wrap">
+        <div class="set-card">
+          <div class="set-toggles" id="setToggles"></div>
+          <div class="set-div"></div>
+          <div class="set-row">
+            <span>通知</span>
+            <button class="sw" id="notifySw" type="button"><span class="knob"></span><span class="lbl" id="notifyLbl">オフ</span></button>
+          </div>
+        </div>
+        <button class="wide-btn" id="btnSave"><svg viewBox="0 0 24 24"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm-5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm3-10H5V5h10v4z"/></svg>進行状況を保存</button>
+        <button class="wide-btn green" id="btnSupport"><svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM7 9h10v2H7V9zm6 5H7v-2h6v2zm4-6H7V6h10v2z"/></svg>サポート</button>
+        <button class="wide-btn" id="btnLang"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14a7.8 7.8 0 0 1 0-4h3.38a16.5 16.5 0 0 0-.14 2c0 .68.05 1.35.14 2H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.07 16zm2.95-8H5.07a7.99 7.99 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.7 14.7 0 0 1-.16-2c0-.68.06-1.35.16-2h4.68c.1.65.16 1.32.16 2s-.06 1.35-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.09-.65.14-1.32.14-2s-.05-1.35-.14-2h3.38a7.8 7.8 0 0 1 0 4h-3.38z"/></svg>言語（日本語）</button>
+        <div class="set-links">
+          <div class="set-links-row"><button class="set-link" id="linkTerms">利用規約</button><button class="set-link" id="linkPrivacy">プライバシー</button></div>
+          <button class="set-link" id="linkDev">テスト用：レベル切替・記録</button>
+          <button class="set-link" id="linkReset">進行データをリセット</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 共通ボトム3タブバー -->
+  <nav class="tabbar" aria-label="メインナビゲーション">
+    <button class="tabbtn" data-tab="shop" id="navShop">
+      <svg class="tico" viewBox="0 0 48 48"><path d="M7 11h6l4 18h19l4-13H15" fill="#ffb824" stroke="#7d4000" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 16h19l-2.6 9H19.8z" fill="#ffe169"/><circle cx="20" cy="36" r="3.6" fill="#4f6b99" stroke="#1b2d52" stroke-width="2.2"/><circle cx="33" cy="36" r="3.6" fill="#4f6b99" stroke="#1b2d52" stroke-width="2.2"/></svg>
+      <span class="tlbl">ショップ</span>
+    </button>
+    <button class="tabbtn on" data-tab="home" id="navHome">
+      <svg class="tico" viewBox="0 0 48 48"><path d="M7 22L24 9l17 13v17a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V22z" fill="#7fc4ff" stroke="#12428c" stroke-width="2.6" stroke-linejoin="round"/><path d="M5 22L24 8l19 14-3 3-16-11.5L8 25z" fill="#ffb624" stroke="#8c4a00" stroke-width="2.4" stroke-linejoin="round"/><rect x="16" y="24" width="16" height="17" rx="2" fill="#e8f3ff" stroke="#12428c" stroke-width="2.2"/><line x1="16" y1="29" x2="32" y2="29" stroke="#79a6db" stroke-width="2"/><line x1="16" y1="34" x2="32" y2="34" stroke="#79a6db" stroke-width="2"/><rect x="8" y="38" width="32" height="4" rx="2" fill="#ffb624" stroke="#8c4a00" stroke-width="2"/></svg>
+      <span class="tlbl">ホーム</span>
+    </button>
+    <button class="tabbtn" data-tab="settings" id="navSettings">
+      <svg class="tico" viewBox="0 0 48 48"><path d="M20.4 7h7.2l1.2 4.6a13 13 0 0 1 3.4 1.4l4.1-2.4 5.1 5.1-2.4 4.1c.6 1.1 1.1 2.2 1.4 3.4L45 24.4v7.2l-4.6 1.2a13 13 0 0 1-1.4 3.4l2.4 4.1-5.1 5.1-4.1-2.4a13 13 0 0 1-3.4 1.4L27.6 45h-7.2l-1.2-4.6a13 13 0 0 1-3.4-1.4l-4.1 2.4-5.1-5.1 2.4-4.1a13 13 0 0 1-1.4-3.4L3 31.6v-7.2l4.6-1.2a13 13 0 0 1 1.4-3.4L6.6 15.7l5.1-5.1 4.1 2.4c1.1-.6 2.2-1.1 3.4-1.4L20.4 7z" fill="#e7eefc" stroke="#364a78" stroke-width="2.5" stroke-linejoin="round" transform="scale(.86) translate(3.8,3.2)"/><circle cx="24" cy="24" r="6.8" fill="#ffb624" stroke="#8c4a00" stroke-width="2.4"/><circle cx="24" cy="24" r="2.8" fill="#e7eefc"/></svg>
+      <span class="tlbl">設定</span>
+    </button>
+  </nav>
 </div>
 
 <div id="game" class="screen">
@@ -189,14 +317,22 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 const EASY_KEYS = ['kutsu','kuma','boushi','slipper','kasa','randoseru','nagagutsu','sandal','hako','ehon','mug','mikan'];
-function stageParams(r,s){
+function levelConfig(lv){
+  const L = Math.max(1, Math.floor(lv) || 1);
+  const block = Math.floor((L - 1) / 5);
+  return { lv: L, r: block % ROOMS.length, s: (L - 1) % 5, block };
+}
+function stageParams(lv){
+  const { r, s, block } = levelConfig(lv);
+  const extra = Math.min(4, Math.floor(block / ROOMS.length) * 2 + (block > 0 ? 1 : 0));
   return {
-    baskets: [6,8,10,13,16][s] + r,          // 王道カーブ：Stage 1=6カゴ(30個) → Stage 5=16カゴ(112個)
-    need:    [5,6,7,7,7][s],                 // 1カゴあたりの必要個数（Stage 1は5個でサクッと気持ちよく）
-    piles:   [26,32,38,42,46][s] + r*2,      // 山の数（Stage 1は重なりほぼ無し→徐々に密集）
+    baskets: Math.min(24, [6,8,10,13,16][s] + extra),
+    need:    [5,6,7,7,7][s],
+    piles:   [26,32,38,42,46][s] + Math.min(8, extra * 2),
     band: [[.92,1],[.75,1],[.55,.9],[.35,.75],[.2,.55]][s],
-    window: [0,2,4,7,10][s],                 // Stage 1は0＝お題の物が常に上に来る
-    easyOnly: r===0 && s===0,
+    window: [0,2,4,7,10][s],
+    easyOnly: lv === 1,
+    r, s,
   };
 }
 // state.active: {spec,got} | null（空） | 'L'（鍵）
@@ -276,13 +412,14 @@ function blockersOf(scene, items){
   return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue; const b=items[j]; if(b.z<=a.z) continue;
     const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7) out.push(j); } return out; });
 }
-function genLevel(scene, r, s, variant){
-  const P=stageParams(r,s), need=P.need||NEED;
+function genLevel(scene, lv){
+  const P=stageParams(lv), need=P.need||NEED, r=P.r, s=P.s;
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE = (r===0 && s===0) ? 1.04 : (r===0 ? 0.96 : 0.86);
+  const BASE = (lv===1) ? 1.04 : (r===0 ? 0.96 : 0.86);
   for (let attempt=0; attempt<120; attempt++){
-    const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
-    // お題：Stage 1は大きくて分かりやすい定番12種から、Stage 2以降は全39種から重複なしで選ぶ
+    // 全レベル固定配置：レベル番号から常に100%同一のシード・配置・お題順を決定
+    const seed = lv * 104729 + attempt * 31337, rnd=mulberry32(seed);
+    // お題：レベル1は大きくて分かりやすい定番12種から、レベル2以降は全39種から重複なしで選ぶ
     const allKeys = Object.keys(ITEMS).filter(k => ART[k]);
     const poolKeys = P.easyOnly ? EASY_KEYS.filter(k => ART[k]) : allKeys;
     const targetPool = shuffle(poolKeys.slice(), rnd);
@@ -315,7 +452,7 @@ function genLevel(scene, r, s, variant){
     const vOrder={}, vIdx={};
     const nextVar=t=>{ const nv=nVar(t); if(!vOrder[t]){ vOrder[t]=shuffle([...Array(nv).keys()],rnd); vIdx[t]=0; } return vOrder[t][(vIdx[t]++)%nv]; };
     peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
-    const L={room:r,stage:s,variant,items,specs,need};
+    const L={lv,room:r,stage:s,items,specs,need};
     L.blockers=blockersOf(scene,items);
     const st0=newState(L);
     if(!items.some((it,i)=>tappable(L,st0,i)&&slotFor(L,st0,it.type)>=0)){stat.nostart++; continue;}
@@ -326,7 +463,6 @@ function genLevel(scene, r, s, variant){
     if(d===0) return L;
     if(d<bestD){bestD=d;best=L;}
   }
-  if(!best && variant<1000) return genLevel(scene,r,s,variant+1000);
   return best;
 }
 
@@ -345,30 +481,94 @@ const SFX={
   warn(){tone(300,.1,'square',.12);tone(250,.14,'square',.12,.1);}, fail(){tone(440,.2,'triangle',.25);tone(370,.2,'triangle',.25,.18);tone(294,.4,'triangle',.25,.36);},
   clear(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.09));tone(1568,.5,'sine',.12,.5);}, tick(){tone(880,.04,'sine',.08);},
 };
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const buzz=ms=>{if(!hapticsOn)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
-/* ================= 保存 ================= */
+/* ================= 保存（レベル進行・コイン・設定） ================= */
 const PK='okt2-progress', LK='okt2-log';
-let prog=JSON.parse(localStorage.getItem(PK)||'{}'); prog.cleared=prog.cleared||{}; prog.clears=prog.clears||0;
+let prog=JSON.parse(localStorage.getItem(PK)||'{}');
+prog.level = Math.max(1, Number(prog.level)||1);
+prog.coins = prog.coins!=null ? Number(prog.coins) : 100;
+prog.clears = prog.clears||0;
+prog.set = Object.assign({music:true, sound:localStorage.getItem('okt2-sound')!=='0', haptics:true, hints:true, notify:false}, prog.set||{});
+soundOn = !!prog.set.sound;
+let hapticsOn = !!prog.set.haptics;
 const saveProg=()=>localStorage.setItem(PK,JSON.stringify(prog));
 function addLog(e){const L=JSON.parse(localStorage.getItem(LK)||'[]');L.push(e);localStorage.setItem(LK,JSON.stringify(L.slice(-500)));}
-function isUnlocked(r,s){ if(prog.unlockAll) return true; if(r===0&&s===0) return true; if(s>0) return !!prog.cleared[r+'-'+(s-1)]; return !!prog.cleared[(r-1)+'-4']; }
 
-/* ================= 画面 ================= */
+/* ================= 画面（3タブシェル＋ゲーム） ================= */
+let activeTab='home';
 function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));}
-function renderHome(){
-  const w=$('rooms'); w.innerHTML='';
-  ROOMS.forEach((room,r)=>{
-    const c=document.createElement('div'); c.className='roomcard'; c.innerHTML=`<h3>${room.name}</h3><div class="stages"></div>`;
-    for(let s=0;s<5;s++){ const b=document.createElement('button'); b.className='stbtn'; const un=isUnlocked(r,s);
-      if(prog.cleared[r+'-'+s]) b.classList.add('clear'); if(!un) b.classList.add('lock'); b.textContent=un?(s+1):'🔒';
-      b.onclick=()=>{ if(un){ ac(); startStage(r,s,0); } }; c.querySelector('.stages').appendChild(b); }
-    w.appendChild(c);
+function switchTab(tab){
+  activeTab=tab;
+  ['shop','home','settings'].forEach(t=>{
+    $('tab'+t[0].toUpperCase()+t.slice(1)).classList.toggle('on',t===tab);
+    $('nav'+t[0].toUpperCase()+t.slice(1)).classList.toggle('on',t===tab);
   });
+  renderHome();
+}
+const COIN_STACK_SVG = `<svg class="shop-coins" viewBox="0 0 80 64"><g stroke="#8c4700" stroke-width="2"><ellipse cx="26" cy="48" rx="15" ry="6" fill="#d97d00"/><ellipse cx="26" cy="42" rx="15" ry="6" fill="#f5a511"/><ellipse cx="26" cy="36" rx="15" ry="6" fill="#ffbe26"/><ellipse cx="26" cy="30" rx="15" ry="6" fill="#ffd94a"/><ellipse cx="52" cy="50" rx="15" ry="6" fill="#d97d00"/><ellipse cx="52" cy="44" rx="15" ry="6" fill="#f5a511"/><ellipse cx="52" cy="38" rx="15" ry="6" fill="#ffbe26"/><ellipse cx="52" cy="32" rx="15" ry="6" fill="#ffd94a"/><ellipse cx="52" cy="26" rx="15" ry="6" fill="#ffe66b"/><circle cx="38" cy="42" r="14" fill="url(#cg2)"/><circle cx="38" cy="42" r="9.5" fill="none" stroke="#fff3a8" stroke-width="1.6"/></g><text x="38" y="47" text-anchor="middle" fill="#a85400" font-size="14" font-weight="900" font-family="sans-serif">$</text></svg>`;
+const SHOP_PACKS = [
+  {amt:1000,label:'1 000',price:'¥300'},
+  {amt:5000,label:'5 000',price:'¥1,300'},
+  {amt:10000,label:'10 000',price:'¥2,500'},
+  {amt:25000,label:'25 000',price:'¥5,000'},
+  {amt:50000,label:'50 000',price:'¥10,000'},
+  {amt:100000,label:'100 000',price:'¥15,000'},
+];
+const SET_ITEMS = [
+  {key:'music',label:'音楽',ico:'<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>'},
+  {key:'sound',label:'音',ico:'<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>'},
+  {key:'haptics',label:'触覚',ico:'<svg viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm1 2v12h8V6H8zM2 8h2v8H2V8zm18 0h2v8h-2V8z"/></svg>'},
+  {key:'hints',label:'ヒント',ico:'<svg viewBox="0 0 24 24"><path d="M9 21h6v-1H9v1zm3-19a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></svg>'},
+];
+function renderHome(){
+  $('playBtn').textContent = `レベル ${prog.level}`;
+  $('homeCoins').textContent = String(prog.coins);
+  $('shopCoins').textContent = String(prog.coins);
+  // ショップ
+  const sg=$('shopGrid');
+  if(!sg.childElementCount){
+    SHOP_PACKS.forEach(p=>{
+      const c=document.createElement('div'); c.className='shop-card';
+      c.innerHTML=`<div class="shop-top">${COIN_STACK_SVG}<div class="shop-amt">${p.label}</div></div><div class="shop-buy">${p.price}</div>`;
+      c.onclick=()=>{
+        openPanel(`<h2>ショップ（試作）</h2><p><strong>${p.label} コイン</strong>（${p.price}）<br>本番アプリで課金購入が入る枠です。</p><button class="btn main" id="shAdd">テストで +${p.label} コイン追加</button><button class="btn" id="shClose">とじる</button>`);
+        $('shAdd').onclick=()=>{ prog.coins+=p.amt; saveProg(); closePanel(); renderHome(); SFX.clear(); };
+        $('shClose').onclick=closePanel;
+      };
+      sg.appendChild(c);
+    });
+  }
+  // 設定トグル
+  const st=$('setToggles'); st.innerHTML='';
+  SET_ITEMS.forEach(it=>{
+    const on = !!prog.set[it.key];
+    const b=document.createElement('button'); b.className='stog'+(on?'':' off'); b.type='button';
+    b.innerHTML=`<span>${it.label}</span><div class="stog-box">${it.ico}</div>`;
+    b.onclick=()=>{
+      prog.set[it.key]=!prog.set[it.key];
+      soundOn=!!prog.set.sound; hapticsOn=!!prog.set.haptics;
+      localStorage.setItem('okt2-sound',soundOn?'1':'0');
+      saveProg(); renderHome(); SFX.tick(); buzz(10);
+    };
+    st.appendChild(b);
+  });
+  const sw=$('notifySw'); sw.classList.toggle('on',!!prog.set.notify);
+  $('notifyLbl').textContent=prog.set.notify?'オン':'オフ';
+}
+function openDevPanel(){
+  const L=JSON.parse(localStorage.getItem(LK)||'[]');
+  const rows=L.slice(-30).reverse().map(e=>`<tr><td>Lv${e.lv||e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.retries}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
+  const btns=[...Array(15).keys()].map(i=>{const n=i+1;return `<button class="lvjump-btn${n===prog.level?' cur':''}" data-lv="${n}">${n}</button>`;}).join('');
+  openPanel(`<h2>レベル切替・記録（テスト用）</h2><p style="font-size:13px;margin:0">全レベル固定配置です。任意のレベルをすぐ試せます。</p><div class="lvjump-grid">${btns}</div><table class="log"><tr><th>Lv</th><th>結果</th><th>時間</th><th>リトライ</th><th>勝率</th></tr>${rows||'<tr><td colspan=5>まだありません</td></tr>'}</table><button class="btn main" id="dC">とじる</button>`);
+  $('panel').querySelectorAll('.lvjump-btn').forEach(b=>{ b.onclick=()=>{ const lv=Number(b.dataset.lv); prog.level=lv; saveProg(); closePanel(); startLevel(lv); }; });
+  $('dC').onclick=closePanel;
 }
 
 let G=null, scene=null;
-function startStage(r,s,variant){ clearLabels();
+function startLevel(lv){ clearLabels();
+  const cfg = levelConfig(lv);
+  const r = cfg.r, s = cfg.s;
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
@@ -378,18 +578,19 @@ function startStage(r,s,variant){ clearLabels();
     : {initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60};
   scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, ...camOpts, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
-  const level=genLevel(scene,r,s,variant);
+  const level=genLevel(scene, cfg.lv);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
   if(G&&G.baUrl) URL.revokeObjectURL(G.baUrl);
-  G={run:Symbol(), timers:[], level, st:newState(level), r,s,variant, startAt:Date.now(), retries:(G&&G.r===r&&G.s===s)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
+  G={run:Symbol(), timers:[], level, st:newState(level), lv:cfg.lv, r, s, startAt:Date.now(), retries:(G&&G.lv===cfg.lv)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
   G.view={active:G.st.active.map(a=>(a&&a!=='L')?{spec:a.spec,got:0}:a), tray:[]};
-  $('lv').textContent=`${ROOMS[r].name} ${s+1}`;
+  $('lv').textContent=`レベル ${cfg.lv}`;
   scene.setItems(sceneItems(level));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
   scene.relayout && scene.relayout();
-  if (r===0&&s===0) later(()=>toast('カゴの物を探してタップ！ ドラッグで移動'),450);
+  if (cfg.lv===1) later(()=>toast('カゴの物を探してタップ！ 横スワイプで移動'),450);
 }
+function startStage(r,s){ startLevel(r*5 + s + 1); }
 
 function sceneItems(level, gone){ return level.items.filter((it,j)=>!(gone&&gone[j])).map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)})); }
 /* 仮置きの物を部屋の元の場所へ戻す（新しく入れた物から n 個） */
@@ -571,34 +772,37 @@ function onStuck(quiet){
   if(canSlot) $('pSlot').onclick=()=>{ closePanel(); showAd('ごほうび広告：おき場+1',()=>{ if(G.adSlots>=AD_SLOTS) return; G.rewards++; G.adSlots++; G.st.cap++; renderTray(); }); };
   const ov=$('ov'), pk=$('pPeek'); const on=e=>{ e.preventDefault(); ov.classList.add('peek'); }, off=()=>ov.classList.remove('peek');
   pk.addEventListener('pointerdown',on); ['pointerup','pointercancel','pointerleave'].forEach(t=>pk.addEventListener(t,off));
-  $('pX').onclick=()=>{ openPanel(`<h2>あきらめる？</h2><p>このステージを最初からやり直します。</p>
-     <button class="btn main" id="pSame">同じ配置でやり直す</button><button class="btn" id="pNew">別の配置でやり直す</button><button class="btn" id="pHome">ホームへ</button><button class="btn yellow" id="pBk">もどる</button>`);
-    $('pSame').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant); };
-    $('pNew').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startStage(G.r,G.s,G.variant+1); };
+  $('pX').onclick=()=>{ openPanel(`<h2>あきらめる？</h2><p>レベル ${G.lv} を最初からやり直します。</p>
+     <button class="btn main" id="pSame">やり直す</button><button class="btn" id="pHome">ホームへ</button><button class="btn yellow" id="pBk">もどる</button>`);
+    $('pSame').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startLevel(G.lv); };
     $('pHome').onclick=()=>{ closePanel(); logEnd('fail'); goHome(); };
     $('pBk').onclick=()=>{ closePanel(); onStuck(true); }; };
 }
-function logEnd(result){ addLog({date:new Date().toISOString(),room:G.r,stage:G.s+1,variant:G.variant,result,sec:Math.round((Date.now()-G.startAt)/1000),items:G.level.items.length,retries:G.retries,rewards:G.rewards,sim:G.level.simRate,genMs:G.genMs}); }
+function logEnd(result){ addLog({date:new Date().toISOString(),lv:G.lv,room:G.r,stage:G.s+1,result,sec:Math.round((Date.now()-G.startAt)/1000),items:G.level.items.length,retries:G.retries,rewards:G.rewards,sim:G.level.simRate,genMs:G.genMs}); }
 async function onClear(){
   SFX.clear(); buzz([20,40,20,40,60]);
-  const sec=Math.round((Date.now()-G.startAt)/1000), key=G.r+'-'+G.s; prog.cleared[key]=true; prog.clears++; saveProg(); logEnd('clear');
+  const sec=Math.round((Date.now()-G.startAt)/1000);
+  const reward=50;
+  prog.coins=(prog.coins||0)+reward;
+  if(G.lv>=prog.level) prog.level=G.lv+1;
+  prog.clears++; saveProg(); logEnd('clear');
   let url='';
   const run=G.run;
   try{ const ba=await makeBeforeAfter(); if(!G||G.run!==run){ URL.revokeObjectURL(ba.url); return; } G.baBlob=ba.blob; G.baUrl=url=ba.url; }catch(e){ console.warn(e); }
   if(!G||G.run!==run) return;
-  const hasNext=G.s<4||G.r<ROOMS.length-1;
-  openPanel(`<h2>すっきり！</h2><p>${ROOMS[G.r].name} ${G.s+1}　タイム ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</p>
+  const nextLv=G.lv+1;
+  openPanel(`<h2>レベル ${G.lv} クリア！</h2><div class="coin-reward">🪙 +${reward} コイン</div><p>タイム ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</p>
    ${url?`<div class="ba"><img src="${url}"></div><button class="btn yellow" id="pSave">ビフォーアフターを保存</button>`:''}
-   ${hasNext?`<button class="btn main" id="pNext">つぎへ</button>`:''}<button class="btn" id="pHome2">ホームへ</button>`);
+   <button class="btn main" id="pNext">レベル ${nextLv} へ</button><button class="btn" id="pHome2">ホームへ</button>`);
   if(url) $('pSave').onclick=saveBA;
-  if(hasNext) $('pNext').onclick=()=>{ closePanel(); const nr=G.s<4?G.r:G.r+1, ns=G.s<4?G.s+1:0; if(prog.clears>=4&&prog.clears%2===0) showAd('ステージの合間の広告',()=>startStage(nr,ns,0)); else startStage(nr,ns,0); };
+  $('pNext').onclick=()=>{ closePanel(); if(prog.clears>=4&&prog.clears%2===0) showAd('レベルの合間の広告',()=>startLevel(nextLv)); else startLevel(nextLv); };
   $('pHome2').onclick=()=>{ closePanel(); goHome(); };
 }
 async function makeBeforeAfter(){
   const W=1080,H=1920,c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   x.fillStyle='#f6ead6'; x.fillRect(0,0,W,H); x.fillStyle='#4a3a2c'; x.textAlign='center';
   x.font='800 72px "Hiragino Maru Gothic ProN",sans-serif'; x.fillText('おうちかたづけ',W/2,110);
-  x.font='700 40px "Hiragino Maru Gothic ProN",sans-serif'; x.fillText(`${ROOMS[G.r].name} ${G.s+1}`,W/2,170);
+  x.font='700 40px "Hiragino Maru Gothic ProN",sans-serif'; x.fillText(`レベル ${G.lv}`,W/2,170);
   const items=G.level.items.map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)}));
   const bw=980,bh=780,bx=(W-bw)/2;
   await scene.renderToCanvas(x,bx,220,bw,bh,{items,withDirt:true});
@@ -608,7 +812,7 @@ async function makeBeforeAfter(){
   x.fillStyle='#4a3a2c'; x.font='800 70px sans-serif'; x.fillText('▼',W/2,220+bh+85);
   const blob=await new Promise(r=>c.toBlob(r,'image/png')); return {blob,url:URL.createObjectURL(blob)};
 }
-async function saveBA(){ const f=new File([G.baBlob],`okataduke_${ROOMS[G.r].key}_${G.s+1}.png`,{type:'image/png'});
+async function saveBA(){ const f=new File([G.baBlob],`okataduke_lv${G.lv}.png`,{type:'image/png'});
   try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=G.baUrl; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); }
 
@@ -627,28 +831,47 @@ function showTip(rc,text){ clearTimeout(tipT); if(tipEl)tipEl.remove(); tipEl=do
 function goHome(){ clearLabels(); if(G){ G.timers.forEach(clearTimeout); if(G.baUrl) URL.revokeObjectURL(G.baUrl); } if(bubbleEl){bubbleEl.remove();bubbleEl=null;} if(scene){scene.destroy();scene=null;} G=null; show('home'); renderHome(); }
 $('gearBtn').onclick=()=>{
   if(!G||G.ended||adBusy) return;
-  openPanel(`<h2>メニュー</h2><button class="btn" id="mS">音：${soundOn?'オン':'オフ'}</button><button class="btn" id="mR1">同じ配置でやり直す</button><button class="btn" id="mR2">別の配置でやり直す</button><button class="btn" id="mH">ホームへ</button><button class="btn main" id="mC">とじる</button>`);
-  $('mS').onclick=()=>{ soundOn=!soundOn; localStorage.setItem('okt2-sound',soundOn?'1':'0'); $('mS').textContent='音：'+(soundOn?'オン':'オフ'); };
-  $('mR1').onclick=()=>{ closePanel(); logEnd('retry'); G.retries++; startStage(G.r,G.s,G.variant); };
-  $('mR2').onclick=()=>{ closePanel(); logEnd('retry'); G.retries++; startStage(G.r,G.s,G.variant+1); };
+  openPanel(`<h2>レベル ${G.lv}</h2><button class="btn" id="mS">音：${soundOn?'オン':'オフ'}</button><button class="btn" id="mR1">やり直す</button><button class="btn" id="mH">ホームへ</button><button class="btn main" id="mC">とじる</button>`);
+  $('mS').onclick=()=>{ soundOn=!soundOn; prog.set.sound=soundOn; localStorage.setItem('okt2-sound',soundOn?'1':'0'); saveProg(); $('mS').textContent='音：'+(soundOn?'オン':'オフ'); };
+  $('mR1').onclick=()=>{ closePanel(); logEnd('retry'); G.retries++; startLevel(G.lv); };
   $('mH').onclick=()=>{ closePanel(); logEnd('quit'); goHome(); }; $('mC').onclick=closePanel;
 };
-// 隠し画面：タイトル長押し
-(()=>{ let tm=null; const t=$('titleText'); t.onpointerdown=()=>{tm=setTimeout(()=>{
-  const L=JSON.parse(localStorage.getItem(LK)||'[]'); const rows=L.slice(-60).reverse().map(e=>`<tr><td>${ROOMS[e.room]?.name||''}${e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.retries}</td><td>${e.rewards}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
-  openPanel(`<h2>記録（調整用）</h2><table class="log"><tr><th>面</th><th>結果</th><th>時間</th><th>やり直し</th><th>広告</th><th>想定勝率</th></tr>${rows||'<tr><td colspan=6>まだありません</td></tr>'}</table>
-   <button class="btn" id="dU">${prog.unlockAll?'全部開けるをやめる':'全ステージを開ける'}</button><button class="btn" id="dR">記録と進みぐあいを消す</button><button class="btn main" id="dC">とじる</button>`);
-  $('dU').onclick=()=>{prog.unlockAll=!prog.unlockAll;saveProg();closePanel();renderHome();};
-  $('dR').onclick=()=>{ $('dR').textContent='もう一度押すと消します'; $('dR').onclick=()=>{localStorage.removeItem(LK); prog={cleared:{},clears:0}; saveProg(); closePanel(); renderHome();}; };
-  $('dC').onclick=closePanel; },1200);}; t.onpointerup=t.onpointerleave=()=>clearTimeout(tm); })();
+// 3タブ・ホーム・ショップ・設定のイベント接続
+$('playBtn').onclick=()=>{ ac(); SFX.tick(); buzz(12); startLevel(prog.level); };
+$('homeCoinPill').onclick=()=>{ SFX.tick(); switchTab('shop'); };
+$('avatarBtn').onclick=()=>{
+  openPanel(`<h2>おうちかたづけ</h2><p>現在のレベル：<strong>レベル ${prog.level}</strong><br>所持コイン：<strong>${prog.coins} 🪙</strong><br>クリア回数：${prog.clears}回</p><button class="btn" id="avDev">レベル切替・記録（テスト用）</button><button class="btn main" id="avC">とじる</button>`);
+  $('avDev').onclick=()=>{ closePanel(); openDevPanel(); };
+  $('avC').onclick=closePanel;
+};
+['shop','home','settings'].forEach(t=>{ $('nav'+t[0].toUpperCase()+t.slice(1)).onclick=()=>{ SFX.tick(); switchTab(t); }; });
+$('notifySw').onclick=()=>{ prog.set.notify=!prog.set.notify; saveProg(); renderHome(); SFX.tick(); };
+$('btnSave').onclick=()=>{ saveProg(); SFX.tick(); openPanel(`<h2>進行状況を保存</h2><p>現在の進行状況（<strong>レベル ${prog.level}</strong> / <strong>${prog.coins} コイン</strong>）はこの端末に保存されています。</p><button class="btn main" id="svC">OK</button>`); $('svC').onclick=closePanel; };
+$('btnSupport').onclick=()=>{ SFX.tick(); openPanel(`<h2>サポート</h2><p>おうちかたづけ（試作版）<br>全レベル固定配置で開発中です。</p><button class="btn" id="spDev">テスト用：レベル切替・記録</button><button class="btn main" id="spC">とじる</button>`); $('spDev').onclick=()=>{ closePanel(); openDevPanel(); }; $('spC').onclick=closePanel; };
+$('btnLang').onclick=()=>{ SFX.tick(); openPanel(`<h2>言語</h2><p>現在の表示言語：<strong>日本語</strong></p><button class="btn main" id="lgC">とじる</button>`); $('lgC').onclick=closePanel; };
+$('linkTerms').onclick=()=>{ openPanel(`<h2>利用規約</h2><p>試作版のため準備中です。</p><button class="btn main" id="tmC">とじる</button>`); $('tmC').onclick=closePanel; };
+$('linkPrivacy').onclick=()=>{ openPanel(`<h2>プライバシー</h2><p>プレイデータはお使いのブラウザ内（localStorage）にのみ保存されます。</p><button class="btn main" id="prC">とじる</button>`); $('prC').onclick=closePanel; };
+$('linkDev').onclick=openDevPanel;
+$('linkReset').onclick=()=>{
+  openPanel(`<h2>進行データをリセット？</h2><p>レベル1・コイン100に戻します。</p><button class="btn main" id="rsGo">リセットする</button><button class="btn" id="rsNo">キャンセル</button>`);
+  $('rsGo').onclick=()=>{ localStorage.removeItem(LK); prog={level:1,coins:100,clears:0,set:prog.set}; saveProg(); closePanel(); switchTab('home'); };
+  $('rsNo').onclick=closePanel;
+};
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('pointerdown',()=>{ if(soundOn) ac(); },{passive:true});
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AC && AC.state==='suspended') AC.resume(); });
 renderHome();
-// 確認用: ?stage=部屋,面[,タップ数] & ?pan=left|right
-(()=>{ const sp=new URLSearchParams(location.search), q=sp.get('stage'); if(!q) return; const [r,s,n]=q.split(',').map(Number); soundOn=false; startStage(r,s,0);
+// 確認用: ?tab=shop|settings / ?level=N / ?stage=部屋,面[,タップ数] & ?pan=left|right
+(()=>{ const sp=new URLSearchParams(location.search);
+  const tab=sp.get('tab'); if(tab==='shop'||tab==='settings'||tab==='home') switchTab(tab);
+  const qLv=sp.get('level'), qSt=sp.get('stage');
+  let lv=0, n=0;
+  if(qLv){ const parts=qLv.split(',').map(Number); lv=parts[0]; n=parts[1]||0; }
+  else if(qSt){ const [r,s,t]=qSt.split(',').map(Number); lv=r*5+s+1; n=t||0; }
+  if(!lv) return;
+  soundOn=false; startLevel(lv);
   const pan=sp.get('pan'); if(pan==='left') scene.panTo(5000,0); else if(pan==='right') scene.panTo(-5000,0);
-  let k=0; const step=()=>{ if(!G||G.ended||k>=(n||0)) return; if(G.busy>0||G.locks>0) return setTimeout(step,60); const L=G.level,st=G.st; let p=-1;
+  let k=0; const step=()=>{ if(!G||G.ended||k>=n) return; if(G.busy>0||G.locks>0) return setTimeout(step,60); const L=G.level,st=G.st; let p=-1;
     for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)&&slotFor(L,st,L.items[i].type)>=0){p=i;break;}
     if(p<0) for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){p=i;break;}
     if(p<0) return; k++; onItemTap(p); setTimeout(step,60); }; setTimeout(step,300); })();
