@@ -290,8 +290,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js?v=m4" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m4"></script>
+<script src="room_manifest.js?v=m5" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m5"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -432,9 +432,11 @@ function genLevel(scene, lv){
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? (P.easyOnly?0.45:(r===0?0.70:0.74)) : 0.14;
-      const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
-      items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.92+rnd()*0.18),rot:rnd()*24-12,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
+      const jit = c.surface==='floor' ? (P.easyOnly?0.40:(r===0?0.58:0.74)) : 0.12;
+      let gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
+      const cand={id:i,type:null,gx,gy,h:c.h,size:BASE*(0.92+rnd()*0.18),rot:rnd()*24-12,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd(),_c:c};
+      if(scene.isItemInSafeArea && !scene.isItemInSafeArea(cand)){ cand.gx=c.gx; cand.gy=c.gy; }
+      items.push(cand);
     }
     const blk0=blockersOf(scene,items);
     const gone=new Uint8Array(n), peel=[];
@@ -451,7 +453,21 @@ function genLevel(scene, lv){
     for(let k=0;k<seq.length;k++){ const j=Math.min(seq.length-1, k+Math.floor(rnd()*W)); [seq[k],seq[j]]=[seq[j],seq[k]]; }
     const vOrder={}, vIdx={};
     const nextVar=t=>{ const nv=nVar(t); if(!vOrder[t]){ vOrder[t]=shuffle([...Array(nv).keys()],rnd); vIdx[t]=0; } return vOrder[t][(vIdx[t]++)%nv]; };
-    peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
+    peel.forEach((pos,k)=>{
+      const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size;
+      // 画面4端（左右端・HUD直下・下端）に見切れる大型アイテムは安全な内側スポットへ移動
+      if(scene.isItemInSafeArea && !scene.isItemInSafeArea(it)){
+        if(it._c){ it.gx=it._c.gx; it.gy=it._c.gy; }
+        if(!scene.isItemInSafeArea(it)){
+          for(let si=0;si<spots.length;si++){
+            const sp=spots[(pos+si)%spots.length];
+            const probe={gx:sp.gx,gy:sp.gy,h:sp.h,size:it.size};
+            if(scene.isItemInSafeArea(probe)){ it.gx=sp.gx; it.gy=sp.gy; it.h=sp.h; it.z=(sp.gx+sp.gy)*10+sp.h*30+20+rnd(); break; }
+          }
+        }
+      }
+      delete it._c;
+    });
     const L={lv,room:r,stage:s,items,specs,need};
     L.blockers=blockersOf(scene,items);
     const st0=newState(L);

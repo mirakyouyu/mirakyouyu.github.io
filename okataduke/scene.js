@@ -345,7 +345,7 @@
           id: 'shelf',
           name: 'entry_shelf',
           x0: 0.2, y0: 0.4, x1: 1.7, y1: 3.2, h0: 0.45, h1: 1.75,
-          surfaces: [{ name: 'shelf', x0: 0.2, y0: 0.4, x1: 1.7, y1: 3.2, h: 1.75, margin: 0.35 }],
+          surfaces: [{ name: 'shelf', x0: 0.2, y0: 1.15, x1: 1.7, y1: 3.2, h: 1.75, margin: 0.35 }],
           render() {
             let s = floorShadow(0.2, 0.4, 1.7, 3.2, 0.45, 0.12);
             s += isoBox(0.2, 0.4, 1.7, 3.2, 0.45, 1.75, { top: '#f4dcc0', left: '#e0ba90', right: '#cca276' }, 3);
@@ -356,15 +356,6 @@
             s += `<circle cx="${h1.sx.toFixed(1)}" cy="${h1.sy.toFixed(1)}" r="3.5" fill="#fff3de" stroke="${INK}" stroke-width="2"/>`;
             s += `<circle cx="${h2.sx.toFixed(1)}" cy="${h2.sy.toFixed(1)}" r="3.5" fill="#fff3de" stroke="${INK}" stroke-width="2"/>`;
             return s;
-          },
-        },
-        {
-          id: 'plant',
-          name: 'plant',
-          x0: 3.3, y0: 0.3, x1: 4.4, y1: 1.4, h0: 0.45, h1: 1.85,
-          surfaces: [],
-          render() {
-            return renderPlant(3.3, 0.3, 4.4, 1.4, 0.45, 1.85);
           },
         },
         {
@@ -396,25 +387,6 @@
               s += line(pt(7.7, 1.6, z), pt(8.4, 1.6, z), 'rgba(74,58,44,0.45)', 1.8);
               s += line(pt(8.8, 1.6, z), pt(9.5, 1.6, z), 'rgba(74,58,44,0.45)', 1.8);
             }
-            return s;
-          },
-        },
-        {
-          id: 'kasatate',
-          name: 'kasatate',
-          x0: 8.7, y0: 1.8, x1: 9.6, y1: 2.7, h0: 0, h1: 1.2,
-          surfaces: [],
-          render() {
-            let s = floorShadow(8.7, 1.8, 9.6, 2.7, 0, 0.1);
-            // 傘立て本体
-            s += isoBox(8.75, 1.85, 9.55, 2.65, 0, 0.85, { top: '#91b3b8', left: '#a8ccd0', right: '#86acb0' }, 2.6);
-            // 挿さっている傘2本
-            const u1a = worldToScene(9.05, 2.2, 0.7);
-            const u1b = worldToScene(8.95, 2.1, 1.55);
-            const u2a = worldToScene(9.3, 2.35, 0.7);
-            const u2b = worldToScene(9.45, 2.45, 1.45);
-            s += `<path d="M ${u1a.sx.toFixed(1)} ${u1a.sy.toFixed(1)} L ${u1b.sx.toFixed(1)} ${u1b.sy.toFixed(1)} Q ${(u1b.sx - 10).toFixed(1)} ${(u1b.sy - 14).toFixed(1)} ${(u1b.sx - 18).toFixed(1)} ${(u1b.sy - 2).toFixed(1)}" fill="none" stroke="#e47b69" stroke-width="5" stroke-linecap="round"/>`;
-            s += `<path d="M ${u2a.sx.toFixed(1)} ${u2a.sy.toFixed(1)} L ${u2b.sx.toFixed(1)} ${u2b.sy.toFixed(1)} Q ${(u2b.sx + 9).toFixed(1)} ${(u2b.sy - 12).toFixed(1)} ${(u2b.sx + 16).toFixed(1)} ${(u2b.sy - 1).toFixed(1)}" fill="none" stroke="#f0c55b" stroke-width="5" stroke-linecap="round"/>`;
             return s;
           },
         },
@@ -1364,7 +1336,7 @@
           const h = roomDef.floorHeight ? roomDef.floorHeight(jx, jy) : 0;
           if (isFullBleed) {
             const p = worldToScene(jx, jy, h);
-            if (p.sx < 142 || p.sx > 1008 || p.sy > SCENE_H - 38) continue;
+            if (p.sx < 176 || p.sx > 974 || p.sy < 340 || p.sy > 808) continue;
           }
           floorCandidates.push({ gx: +jx.toFixed(3), gy: +jy.toFixed(3), h, surface: 'floor' });
         }
@@ -1397,6 +1369,10 @@
               const ty = rows === 1 ? 0.5 : ri / (rows - 1);
               const gx = clamp(xMin + (xMax - xMin) * tx + (rng() - 0.5) * 0.22, xMin, xMax);
               const gy = clamp(yMin + (yMax - yMin) * ty + (rng() - 0.5) * 0.22, yMin, yMax);
+              if (isFullBleed) {
+                const p = worldToScene(gx, gy, sf.h);
+                if (p.sx < 176 || p.sx > 974 || p.sy < 332 || p.sy > 808) continue;
+              }
               surfaceCandidates.push({
                 gx: +gx.toFixed(3),
                 gy: +gy.toFixed(3),
@@ -1567,6 +1543,20 @@
       const baseS = clamp(Math.max(fitS, coverS), 0.05, 20);
       const ty = clamp(ti - FB_HUD_Y * baseS, h - SCENE_H * baseS, 0);
       return { baseS, ty };
+    }
+
+    // アイテムが上下左右のカメラ表示枠（HUD下〜画面下端・左右端）に100%収まるか判定
+    function isItemInSafeArea(item) {
+      if (!isFullBleed) return true;
+      const fp = itemFootprint(item);
+      const px = (item.size != null ? item.size : 1) * ITEM_BASE_PX;
+      const half = px * 0.50;
+      return (
+        fp.cx - half >= FB_MIN_X + 8 &&
+        fp.cx + half <= FB_MAX_X - 8 &&
+        fp.cy - half >= FB_HUD_Y + 8 &&
+        fp.cy + half <= FB_BOT_Y - 10
+      );
     }
 
     function isYLocked() {
@@ -2133,6 +2123,7 @@
       removeItem,
       itemRect,
       itemFootprint,
+      isItemInSafeArea,
       setCleanProgress,
       bounce,
       highlight,
