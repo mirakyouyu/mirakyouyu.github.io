@@ -9,9 +9,9 @@ import { sparkles } from './common.js';
 
 const SLOT_X = { rod: -1.22, bait: 0.0, rig: 1.22 };
 const ITEM_GLB = {
-  rod: { url: './assets/models/props/rod_toy.glb?v=2', scale: 0.36, pos: [0.08, -0.15, 0.25], rot: [-0.25, 0.55, 0.15] },
-  bait: { url: './assets/models/props/bait_jar.glb?v=1', scale: 0.78, pos: [0, 0, 0], rot: [0, 0, 0] },
-  rig: { url: './assets/models/props/rig_box.glb?v=1', scale: 0.86, pos: [0, 0, 0], rot: [0, -0.35, 0] },
+  rod: { url: './assets/models/props/rod_toy.glb?v=3', scale: 0.36, pos: [0.08, -0.15, 0.25], rot: [-0.25, 0.55, 0.15] },
+  bait: { url: './assets/models/props/bait_jar.glb?v=3', scale: 0.78, pos: [0, 0, 0], rot: [0, 0, 0] },
+  rig: { url: './assets/models/props/rig_box.glb?v=3', scale: 0.86, pos: [0, 0, 0], rot: [0, -0.35, 0] },
 };
 const FALLBACK = { rod: P.gearRod, bait: P.gearBait, rig: P.gearRig };
 
@@ -63,7 +63,7 @@ export function createShopScene({ levels = { rod: 0, bait: 0, rig: 0 }, selected
       tempCounter.scale.set(1.45, 1.0, 1.0);
       tempCounter.position.set(0, 0.05, 0.25);
       scene.add(tempCounter);
-      mountGlbAsset(scene, './assets/models/props/shop_counter.glb?v=1', {
+      mountGlbAsset(scene, './assets/models/props/shop_counter.glb?v=3', {
         position: [0, 0.02, 0.28],
         scale: [1.55, 1.0, 0.72],
         castShadow: false,

@@ -8,17 +8,17 @@ import { mountGlbAsset } from '../glbProp.js';
 import { requestRender } from '../stage3d.js';
 
 const PROP = {
-  treeRound: './assets/models/props/tree_round.glb?v=1',
-  treePine: './assets/models/props/tree_pine.glb?v=1',
-  rockMoss: './assets/models/props/rock_moss.glb?v=1',
-  flowerPatch: './assets/models/props/flower_patch.glb?v=1',
-  pierProps: './assets/models/props/pier_props.glb?v=2',
-  boat: './assets/models/props/boat_toy.glb?v=1',
-  pondShrine: './assets/models/props/pond_shrine.glb?v=1',
-  streamFalls: './assets/models/props/stream_falls.glb?v=1',
-  mountainCabin: './assets/models/props/mountain_cabin.glb?v=1',
-  shoreLighthouse: './assets/models/props/shore_lighthouse.glb?v=1',
-  legendTorii: './assets/models/props/legend_torii.glb?v=1',
+  treeRound: './assets/models/props/tree_round.glb?v=3',
+  treePine: './assets/models/props/tree_pine.glb?v=3',
+  rockMoss: './assets/models/props/rock_moss.glb?v=3',
+  flowerPatch: './assets/models/props/flower_patch.glb?v=3',
+  pierProps: './assets/models/props/pier_props.glb?v=3',
+  boat: './assets/models/props/boat_toy.glb?v=3',
+  pondShrine: './assets/models/props/pond_shrine.glb?v=3',
+  streamFalls: './assets/models/props/stream_falls.glb?v=3',
+  mountainCabin: './assets/models/props/mountain_cabin.glb?v=3',
+  shoreLighthouse: './assets/models/props/shore_lighthouse.glb?v=3',
+  legendTorii: './assets/models/props/legend_torii.glb?v=3',
 };
 
 const STAGE_CFG = {

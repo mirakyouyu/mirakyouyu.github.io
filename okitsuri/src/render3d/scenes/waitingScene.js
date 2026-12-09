@@ -49,7 +49,7 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       const tempBob = P.bobber({ glow: true });
       tempBob.scale.setScalar(1.1);
       bobGroup.add(tempBob);
-      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb?v=2', {
+      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb?v=3', {
         position: [0, 0.04, 0],
         scale: 1.0,
         castShadow: true,
@@ -73,9 +73,9 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       rodGroup.add(tempRod);
       // 竿先アンカー(rod_toy.glb の実測先端座標に完全一致させ、しなりと連動させる)
       tipAnchor = new THREE.Object3D();
-      tipAnchor.position.set(-0.72, 2.543, -2.304);
+      tipAnchor.position.set(-0.716, 2.537, -2.314);
       rodGroup.add(tipAnchor);
-      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb?v=2', {
+      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb?v=3', {
         position: [0, 0, 0],
         rotation: [0, 0, 0],
         scale: 1.0,

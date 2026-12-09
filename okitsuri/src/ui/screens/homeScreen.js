@@ -19,7 +19,6 @@ export default {
     const open = SPOTS.filter((s) => unlockedSpotIdsForLevel(lv).includes(s.id));
     let spot = spotById(d.currentSpotId);
     if (!open.includes(spot)) { spot = open[0]; state.update((s) => { s.currentSpotId = spot.id; }); }
-    const idx = open.indexOf(spot);
     const unseen = unseenUnlockedSpotIds(d).length > 0;
     const next = nextSpotUnlock(d.totalWaitMs);
     const canUpgrade = GEAR.some((g) => d.gear[g.id] < GEAR_MAX && d.money >= GEAR_PRICES[d.gear[g.id]]);
@@ -35,9 +34,7 @@ export default {
           <button class="icon-btn" data-act="settings" aria-label="設定">${ICON.settings}</button>
         </div>
         <div class="spot-ribbon">
-          <button class="arrow" data-act="prev" aria-label="前の釣り場" ${idx <= 0 ? 'hidden' : ''}>${ICON.prev}</button>
           <span class="name">${spot.name}</span>
-          <button class="arrow" data-act="next" aria-label="次の釣り場" ${idx >= open.length - 1 ? 'hidden' : ''}>${ICON.next}</button>
         </div>
         <div style="flex:1"></div>
         ${next ? `<div class="next-chip">${ICON.hourglass}<span>${next.spot.name}まで 置いてあと <b>${fmtLeft(next.inMs)}</b></span></div>` : ''}
@@ -63,8 +60,6 @@ export default {
         return;
       }
       sound.play('tap');
-      if (act === 'prev') { state.update((s) => { s.currentSpotId = open[idx - 1].id; }); go('home'); }
-      if (act === 'next') { state.update((s) => { s.currentSpotId = open[idx + 1].id; }); go('home'); }
       if (act === 'map') go('map');
       if (act === 'inv') go('inventory');
       if (act === 'shop') go('shop');

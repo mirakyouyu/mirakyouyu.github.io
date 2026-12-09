@@ -58,7 +58,7 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       scene.add(sea);
 
       // ひと続きミニチュア島(基準絵→Tripo→Blender・軽量版)
-      mountGlbAsset(scene, './assets/models/stages/world_map.glb?v=2', {
+      mountGlbAsset(scene, './assets/models/stages/world_map.glb?v=3', {
         position: [0, 0, 0.4],
         scale: 1.0,
         castShadow: false,
@@ -67,7 +67,7 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       });
 
       // 手前の沖に浮かぶ可愛い木製小舟(新立体)
-      boat = mountGlbAsset(scene, './assets/models/props/boat_toy.glb?v=1', {
+      boat = mountGlbAsset(scene, './assets/models/props/boat_toy.glb?v=3', {
         position: [1.85, 0.04, 5.45],
         rotation: [0, 0.65, 0],
         scale: 0.9,

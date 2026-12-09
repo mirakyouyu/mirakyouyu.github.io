@@ -304,14 +304,14 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   // 新立体アセット群(太鼓橋・民家・桟橋のランタン＆バケツ)
   const bridgeZ = -5.6;
   const bridgeX = brookCenterX(bridgeZ);
-  mountGlbAsset(root, './assets/models/props/bridge_arch.glb?v=2', {
+  mountGlbAsset(root, './assets/models/props/bridge_arch.glb?v=3', {
     position: [bridgeX, 0.24, bridgeZ],
     rotation: [0, 0.12, 0],
     scale: 1.0,
     onReady: () => { renderer.shadowMap.needsUpdate = true; requestRender(); },
   });
 
-  mountGlbAsset(root, './assets/models/props/house_satoyama.glb?v=2', {
+  mountGlbAsset(root, './assets/models/props/house_satoyama.glb?v=3', {
     position: [4.4, 0.38, -9.5],
     rotation: [0, -0.45, 0],
     scale: 1.0,
@@ -319,7 +319,7 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   });
 
   if (includePierProps) {
-    mountGlbAsset(root, './assets/models/props/pier_props.glb?v=2', {
+    mountGlbAsset(root, './assets/models/props/pier_props.glb?v=3', {
       position: [-1.18, 0.49, 3.62],
       rotation: [0, 0.25, 0],
       scale: 1.0,
@@ -348,7 +348,7 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     [9.2, -16.2, 1.6, true],
   ];
   treeDefs.forEach(([x, z, s, pine], idx) => {
-    mountGlbAsset(root, pine ? './assets/models/props/tree_pine.glb?v=1' : './assets/models/props/tree_round.glb?v=1', {
+    mountGlbAsset(root, pine ? './assets/models/props/tree_pine.glb?v=3' : './assets/models/props/tree_round.glb?v=3', {
       position: [x, 0.34, z],
       rotation: [0, (idx * 1.4) % 6.28, 0],
       scale: s,
@@ -365,7 +365,7 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   ];
   rockDefs.forEach(([x, y, z, s], idx) => {
     const rx = brookCenterX(z) + (x > 0 ? brookHalfWidth(z) + 0.14 : -brookHalfWidth(z) - 0.14);
-    mountGlbAsset(root, './assets/models/props/rock_moss.glb?v=1', {
+    mountGlbAsset(root, './assets/models/props/rock_moss.glb?v=3', {
       position: [rx, y, z],
       rotation: [0, (idx * 2.1) % 6.28, 0],
       scale: s,
@@ -380,7 +380,7 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     [-2.9, -3.8, 0.95], [3.0, -1.0, 1.0], [2.5, -7.9, 0.9], [-3.2, 0.7, 0.85],
   ];
   flowerSpots.forEach(([x, z, s], idx) => {
-    mountGlbAsset(root, './assets/models/props/flower_patch.glb?v=1', {
+    mountGlbAsset(root, './assets/models/props/flower_patch.glb?v=3', {
       position: [x, 0.32, z],
       rotation: [0, (idx * 1.8) % 6.28, 0],
       scale: s,

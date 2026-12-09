@@ -35,7 +35,7 @@ export function createInventoryScene() {
         current = new THREE.Group();
         const fb = P.bucket(); fb.position.y = -0.72; fb.scale.setScalar(1.3);
         current.add(fb);
-        mountGlbAsset(current, './assets/models/props/bucket_toy.glb?v=1', {
+        mountGlbAsset(current, './assets/models/props/bucket_toy.glb?v=3', {
           position: [0, -0.72, 0],
           scale: 1.0,
           castShadow: false,

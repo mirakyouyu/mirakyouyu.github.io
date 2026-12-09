@@ -1,11 +1,7 @@
 /* ---- ホーム ---- */
-.spot-ribbon { align-self: center; margin-top: 6px; height: 40px; display: flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 999px;
-  background: rgba(251, 249, 242, .94); border: 2px solid #e3dac6; box-shadow: var(--shadow-hud), var(--shine-soft); }
-.spot-ribbon .name { padding: 0 10px; font-size: 17px; font-weight: 800; letter-spacing: .03em; }
-.spot-ribbon .arrow { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-muted); }
-.spot-ribbon .arrow svg { width: 18px; height: 18px; }
-.spot-ribbon .arrow:active { transform: scale(.9); }
-.spot-ribbon .arrow[hidden] { display: grid; visibility: hidden; }
+.spot-ribbon { align-self: center; margin-top: 6px; height: 36px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 999px;
+  background: rgba(251, 249, 242, .92); border: 2px solid #e3dac6; box-shadow: var(--shadow-hud), var(--shine-soft); pointer-events: none; }
+.spot-ribbon .name { font-size: 16px; font-weight: 800; letter-spacing: .04em; color: var(--ink); }
 .next-chip { align-self: center; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 5px 14px 5px 8px; border-radius: 999px;
   background: rgba(251, 249, 242, .9); border: 1.5px solid #e3dac6; box-shadow: 0 2px 6px rgba(18, 44, 54, .12); font-size: 13px; color: var(--ink); }
 .next-chip svg { width: 20px; height: 20px; }
