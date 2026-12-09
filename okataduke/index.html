@@ -316,7 +316,7 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k4"></script>
-<script src="levels.js?v=5" onerror="window.OKT_LEVELS={}"></script>
+<script src="levels.js?v=6" onerror="window.OKT_LEVELS={}"></script>
 <script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
 <script src="scene.js?v=m7"></script>
 <script>
@@ -357,7 +357,7 @@ function loadLevel(scene, lv){
     const specs = fixed.specs.map(k => ({ key: k, name: (ITEMS[k] && ITEMS[k].name) || k }));
     const items = fixed.items.map(t => ({ id: t[0], type: t[1], gx: t[2], gy: t[3], h: t[4], size: t[5], rot: t[6], v: t[7], flip: t[8], z: t[9] }));
     const L = { lv, room: fixed.room, stage: fixed.stage, items, specs, need: fixed.need || NEED, simRate: fixed.simRate, fixed: true };
-    L.blockers = blockersOf(scene, items);
+    L.blockers = Array.isArray(fixed.blockers) ? fixed.blockers.map(b => b.slice()) : blockersOf(scene, items);
     return L;
   }
   return genLevel(scene, lv);
@@ -452,7 +452,7 @@ function blockersOf(scene, items){
   const rz=items.map((it,idx)=>scene.renderOrder ? scene.renderOrder(it) : (it.z!=null?it.z:idx));
   return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue;
     if(rz[j]<rz[i] || (rz[j]===rz[i] && j<i)) continue;
-    const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7) out.push(j); } return out; });
+    const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.88) out.push(j); } return out; });
 }
 function genLevel(scene, lv){
   const P=stageParams(lv), need=P.need||NEED, r=P.r, s=P.s;
