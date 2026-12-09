@@ -1265,6 +1265,8 @@
         if (rec.svgStr !== item.svg) {
           rec.svgStr = item.svg || '';
           rec.rotEl.innerHTML = rec.svgStr;
+          const imEl = rec.rotEl.querySelector('image');
+          if (imEl) preloadAlpha(imEl.getAttribute('href') || imEl.getAttribute('xlink:href'));
         }
       }
 
@@ -1686,43 +1688,50 @@
       inertiaRaf = requestAnimationFrame(step);
     }
 
-    // 画面上のクライアント座標から最前面のアイテムIDを判定（見た目の範囲で判定）
-    // 不透明ピクセルで判定する（画像の四角ではなく、物の形そのもの）
+    // 画面上のクライアント座標から最前面のアイテムIDを判定（絵の不透明ピクセル＝形そのもので厳密判定）
     const alphaCache = new Map();
+    function preloadAlpha(href) {
+      if (!href || alphaCache.has(href)) return;
+      const c = { ready: false };
+      alphaCache.set(href, c);
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          cx.drawImage(im, 0, 0);
+          c.data = cx.getImageData(0, 0, cv.width, cv.height).data;
+          c.w = cv.width; c.h = cv.height; c.ready = true;
+        } catch (_) { c.failed = true; }
+      };
+      im.onerror = () => { c.failed = true; };
+      im.src = href;
+    }
     function alphaAt(imgEl, clientX, clientY) {
       const href = imgEl.getAttribute('href') || imgEl.getAttribute('xlink:href');
       if (!href) return 1;
-      let c = alphaCache.get(href);
-      if (!c) {
-        c = { ready: false };
-        alphaCache.set(href, c);
-        const im = new Image();
-        im.onload = () => {
-          try {
-            const cv = document.createElement('canvas');
-            cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-            const cx = cv.getContext('2d', { willReadFrequently: true });
-            cx.drawImage(im, 0, 0);
-            c.data = cx.getImageData(0, 0, cv.width, cv.height).data;
-            c.w = cv.width; c.h = cv.height; c.ready = true;
-          } catch (_) { c.failed = true; }
-        };
-        im.onerror = () => { c.failed = true; };
-        im.src = href;
-      }
-      if (!c.ready) return 1;
+      preloadAlpha(href);
+      const c = alphaCache.get(href);
+      if (!c || !c.ready) return 0;
       const m = imgEl.getScreenCTM();
-      if (!m) return 1;
+      if (!m) return 0;
       const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-      const x = Math.floor(p.x / (+imgEl.getAttribute('width') || 100) * c.w);
-      const y = Math.floor(p.y / (+imgEl.getAttribute('height') || 100) * c.h);
-      // 指の太さぶん、周囲も少し広めに見る（スマホ親指タップ最適化）
-      let best = 0;
-      const r = Math.max(2, Math.round(c.w * 0.055));
-      for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= c.w || yy >= c.h) continue;
-        best = Math.max(best, c.data[(yy * c.w + xx) * 4 + 3]);
+      const iw = +imgEl.getAttribute('width') || 100;
+      const ih = +imgEl.getAttribute('height') || 100;
+      if (p.x < 0 || p.y < 0 || p.x >= iw || p.y >= ih) return 0;
+      const x = Math.floor((p.x / iw) * c.w);
+      const y = Math.floor((p.y / ih) * c.h);
+      if (x < 0 || y < 0 || x >= c.w || y >= c.h) return 0;
+      // 形どおり厳密判定（アンチエイリアス境界だけ1px許容）
+      let best = c.data[(y * c.w + x) * 4 + 3];
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let i = 0; i < dirs.length; i++) {
+        const xx = x + dirs[i][0], yy = y + dirs[i][1];
+        if (xx >= 0 && yy >= 0 && xx < c.w && yy < c.h) {
+          const a = c.data[(yy * c.w + xx) * 4 + 3];
+          if (a > best) best = a;
+        }
       }
       return best / 255;
     }
@@ -1733,7 +1742,7 @@
       }
       return null;
     }
-    // 画面上のクライアント座標から最前面のアイテムIDを判定
+    // 画面上のクライアント座標から最前面のアイテムIDを判定（余白の自動拾いなし・形の上だけヒット）
     function hitTestItem(clientX, clientY) {
       const els = document.elementsFromPoint(clientX, clientY);
       const seen = new Set();
@@ -1744,19 +1753,11 @@
         seen.add(itemEl);
         cands.push(itemEl);
       }
-      // 前面から順に、形の上を押していればそれ
       for (const itemEl of cands) {
         const img = itemEl.querySelector('image');
-        if (!img || alphaAt(img, clientX, clientY) > 0.2) return idOf(itemEl);
+        if (!img || alphaAt(img, clientX, clientY) >= 0.35) return idOf(itemEl);
       }
-      // どれの形にも乗っていなければ、中心がいちばん近いもの
-      let bestEl = null, bestD = Infinity;
-      for (const itemEl of cands) {
-        const r = itemEl.getBoundingClientRect();
-        const d = Math.hypot(r.left + r.width / 2 - clientX, r.top + r.height * 0.6 - clientY);
-        if (d < bestD && d < r.width * 0.45) { bestD = d; bestEl = itemEl; }
-      }
-      return bestEl ? idOf(bestEl) : null;
+      return null;
     }
 
     // ポインタ状態（マルチタッチ＆マウス統一）
@@ -1903,10 +1904,11 @@
         const elapsed = performance.now() - downTime;
         const isTap = e.type === 'pointerup' && !wasPinching && !longPressFired && maxDist < 12 && elapsed < 420;
 
-        if (isTap && pressedItemId != null) {
-          const tapId = pressedItemId;
+        if (isTap) {
+          // 離した位置の厳密な形の上にある物だけ確定（触っている間は何も動かさず、離してから開始）
+          const tapId = hitTestItem(e.clientX, e.clientY);
           pressedItemId = null;
-          onTapItem(tapId);
+          if (tapId != null) onTapItem(tapId);
         } else if (!wasPinching && maxDist >= 12) {
           // 離す直前に止まっていた場合は慣性なし
           if (performance.now() - lastMoveTime < 90 && Math.hypot(velX, velY) > 0.08) {
@@ -2117,6 +2119,7 @@
       highlight,
       panTo(dx, dy) { cam.tx += dx; if (!isYLocked()) cam.ty += dy; clampCamera(); applyCamera(); },
       relayout: onResize,
+      hitTestAt: hitTestItem,
       getCamera() { return { tx: cam.tx, ty: cam.ty, scale: cam.scale }; },
       renderToCanvas,
       destroy,

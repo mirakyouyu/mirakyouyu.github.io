@@ -81,8 +81,9 @@ button{font-family:inherit;color:inherit}
 .slot.adslot .ad{background:#2e2466;padding:3px 5px;border-radius:6px;font-size:12px;line-height:1}
 .trayrow.shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.fly{position:fixed;z-index:500;pointer-events:none}
+.fly{position:fixed;z-index:500;pointer-events:none;transform-origin:50% 82%;filter:drop-shadow(1.5px 3.5px 1.2px rgba(74,46,30,.28))}
 .fly img,.fly svg{width:100%;height:100%;object-fit:contain}
+.ripple{position:fixed;z-index:498;pointer-events:none;width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 0 10px rgba(255,220,110,.5);transform:translate(-50%,-50%) scale(.35);opacity:0}
 .sparkle{position:fixed;z-index:520;pointer-events:none;width:10px;height:10px;border-radius:50%}
 .bubble{position:fixed;z-index:400;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 12px;font-size:15px;font-weight:700;pointer-events:none;max-width:84vw;text-align:center}
 .tip{position:fixed;z-index:450;background:var(--ink);color:#fff;border-radius:10px;padding:5px 10px;font-size:15px;font-weight:700;pointer-events:none;transform:translate(-50%,-100%)}
@@ -161,8 +162,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js?v=m2" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m2"></script>
+<script src="room_manifest.js?v=m3" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m3"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -446,15 +447,37 @@ function toast(text){ const r=$('tray').getBoundingClientRect(); if(!toastEl){ t
   toastEl.textContent=text; toastEl.style.top=(r.bottom+14)+'px'; clearTimeout(toastT); toastT=setTimeout(()=>{ if(toastEl){toastEl.remove(); toastEl=null;} },1500); }
 function clearLabels(){ clearTimeout(labelT); clearTimeout(warnT); clearTimeout(toastT); [labelEl,warnEl,toastEl].forEach(e=>e&&e.remove()); labelEl=warnEl=toastEl=null; }
 
-/* 飛ぶ */
-function flyRect(html, from, toEl, dur=400){
+/* 飛ぶ（案1：離した瞬間にクイッと沈んでポンッと弾み、波紋を残して飛ぶ） */
+function spawnRipple(x, y){
+  const r=document.createElement('div'); r.className='ripple';
+  r.style.left=x+'px'; r.style.top=y+'px'; document.body.appendChild(r);
+  r.animate([
+    {transform:'translate(-50%,-50%) scale(.32)',opacity:.95},
+    {transform:'translate(-50%,-50%) scale(1.15)',opacity:.65,offset:.45},
+    {transform:'translate(-50%,-50%) scale(1.55)',opacity:0}
+  ],{duration:280,easing:'ease-out'}).finished.catch(()=>{}).finally(()=>r.remove());
+}
+function flyRect(html, from, toEl, dur=420, sink=true, rot=0){
   const to=toEl.getBoundingClientRect(); const f=document.createElement('div'); f.className='fly'; f.innerHTML=html;
   Object.assign(f.style,{left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px'}); document.body.appendChild(f);
   const dx=to.left+to.width/2-(from.left+from.width/2), dy=to.top+to.height/2-(from.top+from.height/2), sc=Math.min(to.width,to.height)*0.7/Math.max(from.width,1);
   const x0=from.left+from.width/2, y0=from.top+from.height/2;
+  if(sink) spawnRipple(x0, from.top+from.height*0.64);
   for(let q=1;q<=4;q++){ const t=q/5, px=x0+dx*t, py=y0+dy*t-60*4*t*(1-t)*1.1; const d=document.createElement('div'); d.className='trail'; d.style.left=px+'px'; d.style.top=py+'px'; d.style.background=['#fff3b0','#ffd34d','#fff'][q%3]; document.body.appendChild(d);
-    d.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.3},{opacity:0,transform:'translate(-50%,-50%) scale(.2)'}],{duration:420,delay:80+q*55,fill:'both'}).finished.catch(()=>{}).finally(()=>d.remove()); }
-  return f.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate(0,0) scale(1.22)',offset:.2},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(1.1)`,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],{duration:dur,easing:'cubic-bezier(.4,.1,.6,1)'}).finished.catch(()=>{}).finally(()=>f.remove());
+    d.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.3},{opacity:0,transform:'translate(-50%,-50%) scale(.2)'}],{duration:420,delay:(sink?110:60)+q*50,fill:'both'}).finished.catch(()=>{}).finally(()=>d.remove()); }
+  const frames = sink ? [
+    {transform:`translate(0px,0px) rotate(${rot}deg) scale(1,1)`},
+    {transform:`translate(0px,5px) rotate(${rot}deg) scale(1.09,0.85)`,offset:.16},
+    {transform:`translate(${(dx*.08).toFixed(1)}px,-16px) rotate(${(rot*.4).toFixed(1)}deg) scale(0.92,1.15)`,offset:.29},
+    {transform:`translate(${(dx*.54).toFixed(1)}px,${(dy*.54-58).toFixed(1)}px) rotate(0deg) scale(1.08,1.04)`,offset:.62},
+    {transform:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(0deg) scale(${sc.toFixed(3)},${sc.toFixed(3)})`}
+  ] : [
+    {transform:'translate(0,0) scale(1)'},
+    {transform:'translate(0,0) scale(1.18)',offset:.2},
+    {transform:`translate(${dx*.5}px,${dy*.5-50}px) scale(1.08)`,offset:.55},
+    {transform:`translate(${dx}px,${dy}px) scale(${sc})`}
+  ];
+  return f.animate(frames,{duration:dur,easing:'cubic-bezier(.34,.1,.58,1)'}).finished.catch(()=>{}).finally(()=>f.remove());
 }
 function sparkles(el,n=12){ const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(let q=0;q<n;q++){ const s=document.createElement('div'); s.className='sparkle'; s.style.left=cx+'px'; s.style.top=cy+'px'; s.style.background=['#ffd34d','#ff9a5c','#8fd0c4','#fff'][q%4]; document.body.appendChild(s);
@@ -476,7 +499,7 @@ function launch(i, ev){
   SFX[ITEMS[it.type].mat](); buzz(12);
   { let g=0; for(let j=0;j<L.items.length;j++) if(G.st.gone[j]) g++; scene.setCleanProgress(g/L.items.length); }
   const f=ev[0]; const target=f.t==='toBasket'?G.bkEls[f.k]:G.slotEls[f.slot];
-  const flight=flyRect(itemHTML(it.type,it.v,it.flip), rect, target);
+  const flight=flyRect(itemHTML(it.type,it.v,it.flip), rect, target, 420, true, it.rot||0);
   if(f.t==='toBasket'){ const c=document.createElement('div'); c.className='check'; c.textContent='✓'; c.style.left=(rect.left+rect.width/2)+'px'; c.style.top=(rect.top+rect.height/2)+'px'; document.body.appendChild(c);
     c.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1)',opacity:1,offset:.3},{transform:'translate(-50%,-70%) scale(1)',opacity:0}],{duration:450}).finished.catch(()=>{}).finally(()=>c.remove()); }
   enqueue(()=>flight.then(()=>applyEvents(ev)), ev);
@@ -493,7 +516,7 @@ async function flushGroup(grp){
   const keep=new Set(jobs.map(j=>j.it)); G.view.tray=G.view.tray.filter(x=>!keep.has(x)); renderTray();
   const run=G.run;
   await Promise.all(jobs.map((j,n)=>wait(n*80).then(()=>{ if(!G||G.run!==run) return; const I=G.level.items[j.it]; SFX[ITEMS[I.type].mat]();
-    return flyRect(itemHTML(I.type,I.v,I.flip), j.rc, G.bkEls[j.e.k], 240).then(()=>{ if(!G||G.run!==run) return; G.view.active[j.e.k].got++; paintBasket(j.e.k,'pop'); sparkles(G.bkEls[j.e.k],4); }); })));
+    return flyRect(itemHTML(I.type,I.v,I.flip), j.rc, G.bkEls[j.e.k], 240, false, 0).then(()=>{ if(!G||G.run!==run) return; G.view.active[j.e.k].got++; paintBasket(j.e.k,'pop'); sparkles(G.bkEls[j.e.k],4); }); })));
 }
 async function applyEvents(ev){
   let grp=[];
