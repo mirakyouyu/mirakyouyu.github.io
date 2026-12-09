@@ -319,6 +319,7 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="levels.js?v=7" onerror="window.OKT_LEVELS={}"></script>
 <script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
 <script src="scene.js?v=m7"></script>
+<script src="admob.js?v=1"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {}, FIXED_LEVELS = window.OKT_LEVELS || {};
@@ -881,13 +882,52 @@ function onClear(){
   const nextLv=G.lv+1;
   openPanel(`<h2>レベル ${G.lv} クリア！</h2><div class="coin-reward">🪙 +${reward} コイン</div>
    <button class="btn main" id="pNext">レベル ${nextLv} へ</button><button class="btn" id="pHome2">ホームへ</button>`);
-  $('pNext').onclick=()=>{ closePanel(); if(prog.clears>=4&&prog.clears%2===0) showAd('レベルの合間の広告',()=>startLevel(nextLv)); else startLevel(nextLv); };
+  $('pNext').onclick=()=>{ closePanel(); if(prog.clears>=4&&prog.clears%2===0) showAd('レベルの合間の広告',()=>startLevel(nextLv),'interstitial'); else startLevel(nextLv); };
   $('pHome2').onclick=()=>{ closePanel(); goHome(); };
 }
 
-/* 共通UI */
+/* 共通UI（ネイティブアプリでは本物のAdMob、Webではダミー広告） */
 let adBusy=false;
-function showAd(kind,done){ if(adBusy) return; adBusy=true; const run=G&&G.run; const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on'); const iv=setInterval(()=>{n--; $('adcnt').textContent=n; if(n<=0){clearInterval(iv); ov.classList.remove('on'); adBusy=false; if(run && (!G||G.run!==run||G.ended)) return; done&&done(); if(G) afterQueue();}},1000); }
+async function showAd(kind, done, adType){
+  if(adBusy) return;
+  adBusy=true;
+  const isInter = adType==='interstitial' || String(kind||'').includes('合間');
+  const run = G && G.run;
+  const canReward = () => isInter || !(run && (!G || G.run!==run || G.ended));
+
+  if (window.OKT_ADMOB && window.OKT_ADMOB.isNative()) {
+    const ov=$('adov');
+    $('adkind').textContent = isInter ? '広告を読み込み中...' : `${kind} を読み込み中...`;
+    $('adcnt').textContent = '⏳';
+    ov.classList.add('on');
+    try {
+      if (isInter) {
+        await window.OKT_ADMOB.showInterstitial();
+        ov.classList.remove('on'); adBusy=false;
+        done && done();
+      } else {
+        const res = await window.OKT_ADMOB.showRewarded();
+        ov.classList.remove('on'); adBusy=false;
+        if (res.rewarded) {
+          if (canReward()) { done && done(); if(G) afterQueue(); }
+        } else if (res.ok) {
+          toast('最後まで視聴すると報酬が受け取れます');
+        } else {
+          toast('広告を読み込めませんでした（通信環境を確認）');
+        }
+      }
+    } catch (e) {
+      ov.classList.remove('on'); adBusy=false;
+      if (isInter) done && done();
+      else toast('広告の表示に失敗しました');
+    }
+    return;
+  }
+
+  // Webブラウザ用ダミー広告フォールバック
+  const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on');
+  const iv=setInterval(()=>{ n--; $('adcnt').textContent=n; if(n<=0){ clearInterval(iv); ov.classList.remove('on'); adBusy=false; if(!canReward()) return; done&&done(); if(G&&!isInter) afterQueue(); } }, 1000);
+}
 function openPanel(h){ $('panel').innerHTML=h; $('ov').classList.add('on'); }
 function closePanel(){ $('ov').classList.remove('on','peek'); }
 function showMembers(sp){ const nv=nVar(sp.key), m=Math.min(nv,9), nd=(G&&G.level&&G.level.need)||NEED; const vs=[...Array(m).keys()].map(i=>Math.floor(i*nv/m));
