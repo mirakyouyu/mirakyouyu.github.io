@@ -72,4 +72,6 @@ window.OKT_ROOMS = [
   {key:'genkan',    name:'玄関',       items:['kutsu','sandal','nagagutsu','kasa','kagi','hako','slipper','boushi','mask','tebukuro']},
   {key:'daidokoro', name:'台所',       items:['owan','hashi','mug','otama','shoyu','sara','frypan','yasai','pan']},
   {key:'kodomo',    name:'子ども部屋', items:['randoseru','enpitsu','note','kendama','kuma','kutsushita','ball','crayon','ehon','gakki','card']},
+  {key:'ima',       name:'居間',       items:['zabuton','tokei','megane','uchiwa','keito','kabin']},
+  {key:'senmen',    name:'洗面所',     items:['haburashi','shampoo','dryer','kushi','sekken','sentaku','keshou']},
 ];

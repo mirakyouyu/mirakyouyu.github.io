@@ -800,6 +800,54 @@
         },
       ],
     },
+    // -----------------------------------------------------------------------
+    // 5. 居間 (ima) - フルブリード背景 + 大きな家具のみ
+    // -----------------------------------------------------------------------
+    ima: {
+      name: '居間',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        // 壁より奥（巾木ラインより上）には床アイテムを置かない
+        return p.sy < 430 + Math.abs(p.sx - 560) * 0.49;
+      },
+      renderBackground() { return renderWallsAndBase('#f9efc9', '#f3d8bc', '#b6895b', '#d9b584'); },
+      furniture: [
+        {
+          id: 'sofa',
+          name: 'sofa',
+          x0: 0.8, y0: 3.0, x1: 3.0, y1: 7.5, h0: 0, h1: 0.72,
+          surfaces: [{ name: 'sofa', x0: 1.1, y0: 3.4, x1: 2.7, y1: 7.0, h: 0.72, margin: 0.25 }],
+          render() { return ''; },
+        },
+        {
+          id: 'tvstand',
+          name: 'tvstand',
+          x0: 1.2, y0: 0.4, x1: 5.2, y1: 2.2, h0: 0, h1: 0.68,
+          surfaces: [{ name: 'tvstand', x0: 1.5, y0: 0.7, x1: 4.9, y1: 1.9, h: 0.68, margin: 0.22 }],
+          render() { return ''; },
+        },
+      ],
+    },
+    // -----------------------------------------------------------------------
+    // 6. 洗面所 (senmen) - フルブリード背景 + 大きな家具のみ
+    // -----------------------------------------------------------------------
+    senmen: {
+      name: '洗面所',
+      floorHeight() { return 0; },
+      isFloorBlocked(gx, gy) {
+        const p = worldToScene(gx, gy, 0);
+        // 壁より奥（巾木ラインより上）
+        if (p.sy < 345 + Math.abs(p.sx - 560) * 0.51) return true;
+        // ドラム式洗濯機の本体（前面ドアに物が浮かないように除外）
+        if (p.sx > 620 && p.sx < 845 && p.sy < 518) return true;
+        // 洗面台の本体（扉・シンク上に物が浮かないように除外）
+        if (p.sx < 365 && p.sy < 575) return true;
+        return false;
+      },
+      renderBackground() { return renderWallsAndBase('#e6f7ee', '#cbe6f5', '#c8a682', '#e8e4da'); },
+      furniture: [],
+    },
   };
 
   // =========================================================================

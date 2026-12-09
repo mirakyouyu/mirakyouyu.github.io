@@ -88,15 +88,15 @@ button{font-family:var(--gfont);font-weight:900;font-synthesis:none;color:inheri
 .set-links{display:flex;flex-direction:column;align-items:center;gap:9px;margin-top:8px}
 .set-links-row{display:flex;gap:20px}
 .set-link{background:none;border:none;color:rgba(108,156,232,.48);font-size:13.5px;cursor:pointer;padding:3px 6px}
-/* 下部3タブバー（全タブ共通・滑らか白縁アーチ＋3Dアイコン飛び出し） */
-.tabbar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1.28fr 1fr;background:linear-gradient(#1a94ff,#0657da);border-top:3.5px solid #d4f1ff;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 0 #0f3078,0 -6px 16px rgba(0,0,0,.35);z-index:30}
+/* 下部3タブバー（全タブ共通・滑らか白縁アーチ＋3Dアイコン飛び出し＋iPhoneセーフエリア対応） */
+.tabbar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1.28fr 1fr;background:linear-gradient(#1a94ff,#0657da);border-top:3.5px solid #d4f1ff;box-shadow:0 -2px 0 #0f3078,0 -6px 16px rgba(0,0,0,.35);z-index:30}
 .tabbar.tab-shop{grid-template-columns:1.28fr 1fr 1fr}
 .tabbar.tab-settings{grid-template-columns:1fr 1fr 1.28fr}
-.tabbtn{position:relative;height:70px;border:none;border-right:1.5px solid rgba(7,42,118,.55);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;color:#fff;padding:0;overflow:visible}
+.tabbtn{position:relative;height:calc(70px + env(safe-area-inset-bottom));border:none;border-right:1.5px solid rgba(7,42,118,.55);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;color:#fff;padding:0 0 env(safe-area-inset-bottom);overflow:visible}
 .tabbtn:last-child{border-right:none}
 .tabbtn .tico{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,22,78,.42));transition:transform .16s ease}
 .tabbtn .tlbl{display:none;font-size:16px;letter-spacing:.03em;margin-top:-1px;paint-order:stroke fill;-webkit-text-stroke:3.8px #0a3480;text-shadow:0 2px 0 #062157}
-.tabbtn.on{margin-top:-17px;height:87px;background:linear-gradient(#52c8ff 0%,#1986f6 52%,#0a60d6 100%);border-left:1.5px solid rgba(7,42,118,.58);border-right:1.5px solid rgba(7,42,118,.58);border-radius:20px 20px 0 0;box-shadow:inset 0 4px 0 rgba(255,255,255,.45);z-index:2;justify-content:flex-end;padding-bottom:8px}
+.tabbtn.on{margin-top:-17px;height:calc(87px + env(safe-area-inset-bottom));background:linear-gradient(#52c8ff 0%,#1986f6 52%,#0a60d6 100%);border-left:1.5px solid rgba(7,42,118,.58);border-right:1.5px solid rgba(7,42,118,.58);border-radius:20px 20px 0 0;box-shadow:inset 0 4px 0 rgba(255,255,255,.45);z-index:2;justify-content:flex-end;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .tabbtn.on:first-child{border-left:none}
 .tabbtn.on:last-child{border-right:none}
 .tabbtn.on:before{content:'';position:absolute;left:-2px;right:-2px;top:-3.5px;height:17.5px;border:3.5px solid #e6f7ff;border-bottom:none;border-radius:21px 21px 0 0;box-shadow:0 -2px 0 #0f3078;pointer-events:none}
@@ -312,14 +312,15 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
 
 <script src="svg_fallback.js"></script>
-<script src="items.js?v=k5"></script>
+<script src="items.js?v=k6"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k5"></script>
-<script src="levels.js?v=7" onerror="window.OKT_LEVELS={}"></script>
-<script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m7"></script>
+<script src="levels.js?v=9" onerror="window.OKT_LEVELS={}"></script>
+<script src="room_manifest.js?v=m8" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m9"></script>
 <script src="admob.js?v=1"></script>
+<script src="telemetry.js?v=1"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {}, FIXED_LEVELS = window.OKT_LEVELS || {};
@@ -572,16 +573,72 @@ const buzz=ms=>{
 };
 try{ const P=_capP(); if(P&&P.SplashScreen) window.addEventListener('load',()=>setTimeout(()=>P.SplashScreen.hide().catch(()=>{}),150)); }catch(e){}
 
-/* ================= 保存（レベル進行・コイン・設定） ================= */
-const PK='okt2-progress', LK='okt2-log';
+/* ================= 保存（レベル進行・コイン・ライフ・設定） ================= */
+const PK='okt2-progress', LK='okt2-log', MAX_LIVES=5, LIFE_MS=30*60*1000;
 let prog=JSON.parse(localStorage.getItem(PK)||'{}');
 prog.level = Math.max(1, Number(prog.level)||1);
 prog.coins = prog.coins!=null ? Number(prog.coins) : 100;
 prog.clears = prog.clears||0;
+prog.lives = prog.lives!=null ? Math.min(MAX_LIVES, Math.max(0, Number(prog.lives))) : MAX_LIVES;
+prog.lifeAt = prog.lifeAt || Date.now();
 prog.set = Object.assign({music:true, sound:localStorage.getItem('okt2-sound')!=='0', haptics:true, hints:true, notify:false}, prog.set||{});
 soundOn = !!prog.set.sound;
 let hapticsOn = !!prog.set.haptics;
+let musicOn = !!prog.set.music;
 const saveProg=()=>localStorage.setItem(PK,JSON.stringify(prog));
+function syncLives(){
+  if(prog.lives>=MAX_LIVES){ prog.lives=MAX_LIVES; prog.lifeAt=Date.now(); return 0; }
+  const now=Date.now(), el=now-(prog.lifeAt||now);
+  if(el>=LIFE_MS){
+    const add=Math.floor(el/LIFE_MS);
+    prog.lives=Math.min(MAX_LIVES, prog.lives+add);
+    prog.lifeAt = prog.lives>=MAX_LIVES ? now : (prog.lifeAt + add*LIFE_MS);
+    saveProg();
+  }
+  return prog.lives>=MAX_LIVES ? 0 : Math.max(0, LIFE_MS - (Date.now()-prog.lifeAt));
+}
+function spendLife(){
+  syncLives();
+  if(prog.lives>=MAX_LIVES) prog.lifeAt=Date.now();
+  if(prog.lives>0) prog.lives--;
+  saveProg();
+}
+function addLife(n=1){
+  syncLives();
+  prog.lives=Math.min(MAX_LIVES, prog.lives+n);
+  if(prog.lives>=MAX_LIVES) prog.lifeAt=Date.now();
+  saveProg();
+}
+function renderLifeUI(){
+  const left=syncLives();
+  const hNum=document.querySelector('#lifePill .heart-num');
+  if(hNum) hNum.textContent=String(prog.lives);
+  const lv=$('lifeVal');
+  if(lv){
+    if(prog.lives>=MAX_LIVES) lv.textContent='満タン';
+    else { const s=Math.ceil(left/1000); lv.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+  }
+}
+setInterval(renderLifeUI, 1000);
+
+/* やさしい室内BGM（WebAudio・設定「音楽」トグルに完全連動・広告/バックグラウンドで自動停止） */
+let bgmTimer=null, bgmStep=0;
+const BGM_SEQ=[523.25,659.25,783.99,659.25, 587.33,698.46,880.0,698.46, 493.88,587.33,783.99,587.33, 523.25,659.25,783.99,1046.5];
+const BGM_BASS=[261.63,0,0,0, 293.66,0,0,0, 246.94,0,0,0, 261.63,0,0,0];
+function startBGM(){
+  if(!musicOn || bgmTimer || document.hidden || adBusy) return;
+  const a=ac(); if(!a) return;
+  bgmTimer=setInterval(()=>{
+    if(!musicOn || document.hidden || adBusy || !AC || AC.state!=='running') return;
+    const f=BGM_SEQ[bgmStep%BGM_SEQ.length], b=BGM_BASS[bgmStep%BGM_BASS.length];
+    const t=AC.currentTime;
+    const playNote=(freq,vol,dur)=>{ const o=AC.createOscillator(),g=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(freq,t); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.03); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur+.02); };
+    playNote(f, .032, .42);
+    if(b) playNote(b, .024, .75);
+    bgmStep++;
+  }, 540);
+}
+function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
 function addLog(e){const L=JSON.parse(localStorage.getItem(LK)||'[]');L.push(e);localStorage.setItem(LK,JSON.stringify(L.slice(-500)));}
 
 /* ================= 画面（3タブシェル＋ゲーム） ================= */
@@ -615,6 +672,7 @@ function renderHome(){
   $('playNum').textContent = String(prog.level);
   $('homeCoins').textContent = String(prog.coins);
   $('shopCoins').textContent = String(prog.coins);
+  renderLifeUI();
   // ショップ
   const sg=$('shopGrid');
   if(!sg.childElementCount){
@@ -637,8 +695,9 @@ function renderHome(){
     b.innerHTML=`<span>${it.label}</span><div class="stog-bezel"><div class="stog-box">${it.ico}</div></div>`;
     b.onclick=()=>{
       prog.set[it.key]=!prog.set[it.key];
-      soundOn=!!prog.set.sound; hapticsOn=!!prog.set.haptics;
+      soundOn=!!prog.set.sound; hapticsOn=!!prog.set.haptics; musicOn=!!prog.set.music;
       localStorage.setItem('okt2-sound',soundOn?'1':'0');
+      if(musicOn) startBGM(); else stopBGM();
       saveProg(); renderHome(); SFX.tick(); buzz(10);
     };
     st.appendChild(b);
@@ -646,38 +705,61 @@ function renderHome(){
   const sw=$('notifySw'); sw.classList.toggle('on',!!prog.set.notify);
   $('notifyLbl').textContent=prog.set.notify?'オン':'オフ';
 }
+function openLifeModal(onRefilled){
+  const left=syncLives();
+  const s=Math.ceil(left/1000), mm=String(Math.floor(s/60)).padStart(2,'0'), ss=String(s%60).padStart(2,'0');
+  const full=prog.lives>=MAX_LIVES;
+  openPanel(`<h2>ハート ${prog.lives} / ${MAX_LIVES}</h2>
+    <p>${full ? 'ハートは満タンです！' : `次の回復まで <strong>${mm}:${ss}</strong>（30分で1回復）`}</p>
+    ${full ? '' : `<button class="btn main" id="lfAd">🎬 広告を見てハート +1</button><button class="btn yellow" id="lfCoin">🪙 300コインで満タン回復</button>`}
+    <button class="btn" id="lfC">とじる</button>`);
+  if(!full){
+    $('lfAd').onclick=()=>{ closePanel(); showAd('ごほうび広告：ハート回復', ()=>{ addLife(1); renderHome(); SFX.clear(); onRefilled&&onRefilled(); }); };
+    $('lfCoin').onclick=()=>{
+      if(prog.coins<300){ closePanel(); toast('コインが足りません'); switchTab('shop'); return; }
+      prog.coins-=300; addLife(MAX_LIVES); saveProg(); closePanel(); renderHome(); SFX.clear(); onRefilled&&onRefilled();
+    };
+  }
+  $('lfC').onclick=closePanel;
+}
 function openDevPanel(){
   const L=JSON.parse(localStorage.getItem(LK)||'[]');
-  const rows=L.slice(-30).reverse().map(e=>`<tr><td>Lv${e.lv||e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.retries}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
-  const maxBtn = Math.max(60, prog.level);
+  const sum = window.OKT_TEL ? window.OKT_TEL.levelSummary() : [];
+  const sumRows = sum.slice(-15).map(e=>`<tr${e.alert?' style="background:#ffe0dc"':''}><td>Lv${e.lv}</td><td>${e.plays}</td><td>${e.winRate}%</td><td>${e.dropRate}%</td><td>${e.avgMaxTray}</td></tr>`).join('');
+  const rows=L.slice(-20).reverse().map(e=>`<tr><td>Lv${e.lv||e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.maxTray!=null?e.maxTray:'-'}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
+  const maxBtn = Math.max(100, prog.level);
   const btns=[...Array(maxBtn).keys()].map(i=>{const n=i+1;return `<button class="lvjump-btn${n===prog.level?' cur':''}" data-lv="${n}">${n}</button>`;}).join('');
-  openPanel(`<h2>レベル切替・記録（テスト用）</h2><p style="font-size:13px;margin:0">Lv1〜60は事前検証済みの固定一覧（全60お題対応）です。</p><div class="lvjump-grid" style="max-height:196px;overflow-y:auto;padding:2px">${btns}</div><table class="log"><tr><th>Lv</th><th>結果</th><th>時間</th><th>リトライ</th><th>勝率</th></tr>${rows||'<tr><td colspan=5>まだありません</td></tr>'}</table><button class="btn main" id="dC">とじる</button>`);
+  openPanel(`<h2>レベル切替・集計（テスト用）</h2><p style="font-size:12px;margin:0">5部屋（玄関/台所/子ども部屋/居間/洗面所）× 固定100面</p><div class="lvjump-grid" style="max-height:176px;overflow-y:auto;padding:2px">${btns}</div>${sumRows?`<p style="font-size:12px;margin:8px 0 4px">レベル別集計（離脱15%超は赤表示）</p><table class="log"><tr><th>Lv</th><th>回数</th><th>勝率</th><th>離脱</th><th>最大枠</th></tr>${sumRows}</table>`:''}<p style="font-size:12px;margin:8px 0 4px">直近プレイ履歴</p><table class="log"><tr><th>Lv</th><th>結果</th><th>時間</th><th>最大枠</th><th>予想</th></tr>${rows||'<tr><td colspan=5>まだありません</td></tr>'}</table><button class="btn main" id="dC">とじる</button>`);
   $('panel').querySelectorAll('.lvjump-btn').forEach(b=>{ b.onclick=()=>{ const lv=Number(b.dataset.lv); prog.level=lv; saveProg(); closePanel(); startLevel(lv); }; });
   $('dC').onclick=closePanel;
 }
 
 let G=null, scene=null;
 function startLevel(lv){ clearLabels();
+  syncLives();
+  if(prog.lives<=0){ openLifeModal(()=>startLevel(lv)); return; }
   const cfg = levelConfig(lv);
   const r = cfg.r, s = cfg.s;
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
   const getHudInset = () => { const h=document.querySelector('.hud'); const b=h?h.getBoundingClientRect().bottom:0; return b>80?b:176; };
-  const camOpts = r===0
+  const isFB = window.OKT_ROOMART && Array.isArray(window.OKT_ROOMART.fullBleed) && window.OKT_ROOMART.fullBleed.includes(ROOMS[r].key);
+  const camOpts = isFB
     ? {getTopInset:getHudInset, maxZoomRatio:1.75}
     : {initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60};
   scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, ...camOpts, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
   const level=loadLevel(scene, cfg.lv);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
-  G={run:Symbol(), timers:[], level, st:newState(level), lv:cfg.lv, r, s, startAt:Date.now(), retries:(G&&G.lv===cfg.lv)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
+  G={run:Symbol(), timers:[], level, st:newState(level), lv:cfg.lv, r, s, startAt:Date.now(), retries:(G&&G.lv===cfg.lv)?G.retries:0, rewards:0, adSlots:0, maxTray:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
   G.view={active:G.st.active.map(a=>(a&&a!=='L')?{spec:a.spec,got:0}:a), tray:[]};
   $('lv').textContent=`レベル ${cfg.lv}`;
   scene.setItems(sceneItems(level));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
   scene.relayout && scene.relayout();
+  window.OKT_TEL && window.OKT_TEL.track('level_start',{lv:cfg.lv, room:ROOMS[r].key, baskets:level.specs.length, items:level.items.length, fixed:!!level.fixed});
   if (cfg.lv===1) later(()=>toast('カゴの物を探してタップ！ 横スワイプで移動'),450);
 }
 function startStage(r,s){ startLevel(r*5 + s + 1); }
@@ -814,7 +896,7 @@ async function applyEvents(ev){
   let grp=[];
   for(let idx=0;idx<ev.length;idx++){ const e=ev[idx];
     if(e.t==='toBasket'){ G.view.active[e.k].got++; paintBasket(e.k,'pop'); buzz(18); sparkles(G.bkEls[e.k],5); }
-    else if(e.t==='toTray'){ G.view.tray[e.slot]=e.i; renderTray(); SFX.tray(); G.combo=0; const sl=G.slotEls[e.slot]; if(sl) sl.classList.add('land');
+    else if(e.t==='toTray'){ G.view.tray[e.slot]=e.i; if(G.view.tray.length>G.maxTray) G.maxTray=G.view.tray.length; renderTray(); SFX.tray(); G.combo=0; const sl=G.slotEls[e.slot]; if(sl) sl.classList.add('land');
       const I=G.level.items[e.i]; slotLabel(e.slot, ITEMS[I.type].name);
       if(G.view.tray.length===G.st.cap-1){ warnLast(); SFX.last(); buzz([15,40,15]); } }
     else if(e.t==='complete'){ const b=G.bkEls[e.k]; const now=Date.now(); G.combo=(now-G.comboAt<4000)?G.combo+1:0; G.comboAt=now;
@@ -926,13 +1008,17 @@ function onStuck(quiet){
   if(canSlot) $('pSlot').onclick=()=>{ closePanel(); showAd('ごほうび広告：おき場+1',()=>{ if(G.adSlots>=AD_SLOTS) return; G.rewards++; G.adSlots++; G.st.cap++; renderTray(); }); };
   const ov=$('ov'), pk=$('pPeek'); const on=e=>{ e.preventDefault(); ov.classList.add('peek'); }, off=()=>ov.classList.remove('peek');
   pk.addEventListener('pointerdown',on); ['pointerup','pointercancel','pointerleave'].forEach(t=>pk.addEventListener(t,off));
-  $('pX').onclick=()=>{ openPanel(`<h2>あきらめる？</h2><p>レベル ${G.lv} を最初からやり直します。</p>
+  $('pX').onclick=()=>{ openPanel(`<h2>あきらめる？</h2><p>レベル ${G.lv} を終了します（ハートを1つ消費）。</p>
      <button class="btn main" id="pSame">やり直す</button><button class="btn" id="pHome">ホームへ</button><button class="btn yellow" id="pBk">もどる</button>`);
-    $('pSame').onclick=()=>{ closePanel(); logEnd('fail'); G.retries++; startLevel(G.lv); };
-    $('pHome').onclick=()=>{ closePanel(); logEnd('fail'); goHome(); };
+    $('pSame').onclick=()=>{ closePanel(); spendLife(); logEnd('fail'); G.retries++; startLevel(G.lv); };
+    $('pHome').onclick=()=>{ closePanel(); spendLife(); logEnd('fail'); goHome(); };
     $('pBk').onclick=()=>{ closePanel(); onStuck(true); }; };
 }
-function logEnd(result){ addLog({date:new Date().toISOString(),lv:G.lv,room:G.r,stage:G.s+1,result,sec:Math.round((Date.now()-G.startAt)/1000),items:G.level.items.length,retries:G.retries,rewards:G.rewards,sim:G.level.simRate,genMs:G.genMs}); }
+function logEnd(result){
+  const sec=Math.round((Date.now()-G.startAt)/1000), maxTray=G.maxTray||0;
+  addLog({date:new Date().toISOString(),lv:G.lv,room:G.r,stage:G.s+1,result,sec,maxTray,items:G.level.items.length,retries:G.retries,rewards:G.rewards,sim:G.level.simRate,genMs:G.genMs});
+  window.OKT_TEL && window.OKT_TEL.track('level_end',{lv:G.lv,room:ROOMS[G.r].key,result:result==='clear'?'win':result,sec,maxTray,rewards:G.rewards,retries:G.retries,sim:G.level.simRate});
+}
 function onClear(){
   SFX.clear(); buzz([20,40,20,40,60]);
   const reward=50;
@@ -1006,7 +1092,8 @@ $('gearBtn').onclick=()=>{
   $('mH').onclick=()=>{ closePanel(); logEnd('quit'); goHome(); }; $('mC').onclick=closePanel;
 };
 // 3タブ・ホーム・ショップ・設定のイベント接続
-$('playWrap').onclick=()=>{ ac(); SFX.tick(); buzz(12); startLevel(prog.level); };
+$('playWrap').onclick=()=>{ ac(); startBGM(); SFX.tick(); buzz(12); startLevel(prog.level); };
+$('lifePill').onclick=()=>{ SFX.tick(); openLifeModal(); };
 $('homeCoinPill').onclick=()=>{ SFX.tick(); switchTab('shop'); };
 $('avatarBtn').onclick=()=>{
   openPanel(`<h2>おうちかたづけ</h2><p>現在のレベル：<strong>レベル ${prog.level}</strong><br>所持コイン：<strong>${prog.coins} 🪙</strong><br>クリア回数：${prog.clears}回</p><button class="btn" id="avDev">レベル切替・記録（テスト用）</button><button class="btn main" id="avC">とじる</button>`);
@@ -1027,8 +1114,8 @@ $('linkReset').onclick=()=>{
   $('rsNo').onclick=closePanel;
 };
 document.addEventListener('gesturestart',e=>e.preventDefault());
-document.addEventListener('pointerdown',()=>{ if(soundOn) ac(); },{passive:true});
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AC && AC.state==='suspended') AC.resume(); });
+document.addEventListener('pointerdown',()=>{ if(soundOn||musicOn) ac(); if(musicOn) startBGM(); },{passive:true});
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ stopBGM(); } else { if(AC&&AC.state==='suspended') AC.resume(); if(musicOn) startBGM(); } });
 renderHome();
 // 確認用: ?tab=shop|settings / ?level=N / ?stage=部屋,面[,タップ数] & ?pan=left|right
 (()=>{ const sp=new URLSearchParams(location.search);
