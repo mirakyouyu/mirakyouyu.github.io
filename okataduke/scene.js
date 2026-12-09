@@ -1138,6 +1138,7 @@
     // 3Dで描いた部屋の絵があればそれを使う（背景1枚＋家具ごとの透明レイヤー）（Claude追記）
     const RA = global.OKT_ROOMART;
     const art = RA && RA.rooms && RA.rooms[roomKey] ? { base: RA.base + roomKey + '/', layers: new Set(RA.rooms[roomKey]), v: RA.v || '' } : null;
+    const isFullBleed = Boolean(art && Array.isArray(RA.fullBleed) && RA.fullBleed.includes(roomKey));
     const artUrl = (n) => art.base + n + '.webp' + (art.v ? '?v=' + art.v : '');
     const bgMarkup = art ? `<image href="${artUrl('bg')}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}"/>` : roomDef.renderBackground();
     const furnMarkup = (furn) => art ? (art.layers.has(furn.id) ? `<image href="${artUrl(furn.id)}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}"/>` : '') : furn.render();
@@ -1351,16 +1352,21 @@
       const surfaceCandidates = [];
 
       // 1. 床の候補点を格子+ジッターで生成
-      const floorStep = 0.52;
+      const floorStep = isFullBleed ? 0.56 : 0.52;
       const wallMargin = 0.55;
       const furnMargin = 0.42;
-      for (let gx = wallMargin; gx <= GRID_SIZE - wallMargin; gx += floorStep) {
-        for (let gy = wallMargin; gy <= GRID_SIZE - wallMargin; gy += floorStep) {
-          const jx = clamp(gx + (rng() - 0.5) * 0.36, wallMargin, GRID_SIZE - wallMargin);
-          const jy = clamp(gy + (rng() - 0.5) * 0.36, wallMargin, GRID_SIZE - wallMargin);
+      const maxGrid = isFullBleed ? 14.5 : (GRID_SIZE - wallMargin);
+      for (let gx = wallMargin; gx <= maxGrid; gx += floorStep) {
+        for (let gy = wallMargin; gy <= maxGrid; gy += floorStep) {
+          const jx = clamp(gx + (rng() - 0.5) * 0.36, wallMargin, maxGrid);
+          const jy = clamp(gy + (rng() - 0.5) * 0.36, wallMargin, maxGrid);
           if (roomDef.isFloorBlocked && roomDef.isFloorBlocked(jx, jy)) continue;
           if (isInsideAnyFurniture(jx, jy, furnMargin)) continue;
           const h = roomDef.floorHeight ? roomDef.floorHeight(jx, jy) : 0;
+          if (isFullBleed) {
+            const p = worldToScene(jx, jy, h);
+            if (p.sx < 92 || p.sx > SCENE_W - 76 || p.sy > SCENE_H - 44) continue;
+          }
           floorCandidates.push({ gx: +jx.toFixed(3), gy: +jy.toFixed(3), h, surface: 'floor' });
         }
       }
@@ -1417,7 +1423,7 @@
 
       // 部屋全体に均等に散らばるように最遠点寄りの選択（家具上面と床をバランス良く混ぜる）
       const selected = [];
-      const surfaceQuota = Math.min(surfaceCandidates.length, Math.max(2, Math.round(target * 0.32)));
+      const surfaceQuota = Math.min(surfaceCandidates.length, Math.max(2, Math.round(target * (isFullBleed ? 0.24 : 0.32))));
 
       function pickSpread(pool, need) {
         const picked = [];
@@ -1460,11 +1466,12 @@
       if (selected.length < target) {
         const all = floorCandidates.concat(surfaceCandidates);
         let idx = 0;
+        const maxC = isFullBleed ? 14.2 : 9.5;
         while (selected.length < target && all.length > 0) {
           const base = all[idx % all.length];
           selected.push({
-            gx: +clamp(base.gx + (rng() - 0.5) * 0.3, 0.5, 9.5).toFixed(3),
-            gy: +clamp(base.gy + (rng() - 0.5) * 0.3, 0.5, 9.5).toFixed(3),
+            gx: +clamp(base.gx + (rng() - 0.5) * 0.3, 0.5, maxC).toFixed(3),
+            gy: +clamp(base.gy + (rng() - 0.5) * 0.3, 0.5, maxC).toFixed(3),
             h: base.h,
             surface: base.surface,
           });
@@ -1538,8 +1545,39 @@
       return moved;
     }
 
+    // フルブリード部屋用の純粋な矩形クランプ（横ドラッグで縦に一切ブレない・余白ゼロ）
+    const FB_MIN_X = 40;
+    const FB_MAX_X = 1090;
+    function clampFullBleed(w, h) {
+      const s = cam.scale;
+      const rw = (FB_MAX_X - FB_MIN_X) * s;
+      const rh = SCENE_H * s;
+      let hitX = false;
+      let hitY = false;
+      if (rw <= w) {
+        cam.tx = (w - (FB_MIN_X + FB_MAX_X) * s) / 2;
+        hitX = true;
+      } else {
+        const loTx = w - FB_MAX_X * s;
+        const hiTx = -FB_MIN_X * s;
+        const nTx = clamp(cam.tx, loTx, hiTx);
+        if (nTx !== cam.tx) { cam.tx = nTx; hitX = true; }
+      }
+      if (rh <= h) {
+        cam.ty = (h - SCENE_H * s) / 2;
+        hitY = true;
+      } else {
+        const loTy = h - SCENE_H * s;
+        const hiTy = 0;
+        const nTy = clamp(cam.ty, loTy, hiTy);
+        if (nTy !== cam.ty) { cam.ty = nTy; hitY = true; }
+      }
+      return { hitX, hitY };
+    }
+
     function clampCamera() {
       const { w, h } = getViewportSize();
+      if (isFullBleed) return clampFullBleed(w, h);
       const sw = SCENE_W * cam.scale;
       const sh = SCENE_H * cam.scale;
       let hitX = false;
@@ -1564,6 +1602,19 @@
     function centerCamera() {
       const { w, h } = getViewportSize();
       const ti = opts.topInset || 176;
+      if (isFullBleed) {
+        const coverS = Math.max(w / (FB_MAX_X - FB_MIN_X), h / SCENE_H);
+        const sByW = (w / SCENE_W) * (opts.initialZoom || 2.25);
+        const sByH = (h / SCENE_H) * (opts.initialHeightZoom || 1.18);
+        cam.scale = clamp(Math.max(coverS * 1.02, sByW, sByH), 0.05, 20);
+        cam.minS = Math.max(coverS, cam.scale * (opts.minZoomRatio || 0.90));
+        cam.maxS = cam.scale * (opts.maxZoomRatio || 1.85);
+        cam.tx = (w - (FB_MIN_X + FB_MAX_X) * cam.scale) / 2;
+        cam.ty = (h - SCENE_H * cam.scale) * 0.80 + (opts.initialYOffset || 0);
+        clampCamera();
+        applyCamera();
+        return;
+      }
       // 画面幅だけでなく縦長スマホの高さ基準も満たす倍率で、左右両端まで部屋外余白ゼロにする
       const sByW = (w / SCENE_W) * (opts.initialZoom || 2.5);
       const sByH = (h / SCENE_H) * (opts.initialHeightZoom || 1.48);
@@ -2022,6 +2073,7 @@
       bounce,
       highlight,
       panTo(dx, dy) { cam.tx += dx; cam.ty += dy; clampCamera(); applyCamera(); },
+      getCamera() { return { tx: cam.tx, ty: cam.ty, scale: cam.scale }; },
       renderToCanvas,
       destroy,
     };

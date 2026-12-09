@@ -150,10 +150,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=t3"></script>
-<script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=t3"></script>
+<script src="room_manifest.js?v=fb1" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=fb1"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -183,8 +181,8 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 function stageParams(r,s){
   return {
     baskets: [6,6,7,8,9][s] + r,          // お題の数＝種類の数（Stage 1から華やかな物量）
-    decoyRate: [.44,.42,.40,.40,.40][s],   // 全体に対するおとりの割合（びっしり散らかり感）
-    piles:   [16,22,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと散らばる）
+    decoyRate: [r===0?.54:.44,.46,.42,.40,.40][s],   // 全体に対するおとりの割合（びっしり散らかり感）
+    piles:   [r===0?22:16,22,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと散らばる）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -269,7 +267,7 @@ function blockersOf(scene, items){
 function genLevel(scene, r, s, variant){
   const room=ROOMS[r], P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE=0.80;
+  const BASE=r===0?0.88:0.80;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
     // お題：部屋の物から種類を選ぶ。足りなければ他の部屋の物も使う
@@ -378,7 +376,10 @@ function startStage(r,s,variant){ clearLabels();
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
-  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
+  const camOpts = r===0
+    ? {initialZoom:2.25, initialHeightZoom:1.18, minZoomRatio:0.90, maxZoomRatio:1.85, initialYOffset:0}
+    : {initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60};
+  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, ...camOpts, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
   const level=genLevel(scene,r,s,variant);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
