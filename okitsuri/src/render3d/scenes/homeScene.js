@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { spotById } from '../../data/spots.js';
 import { island, ISLAND } from '../builders/islandBuilder.js';
 import { fishShadow, skyEnvironment } from '../builders/worldBuilder.js';
-import { getGeneration } from '../stage3d.js';
+import { loadStageGlb, getReadyStage, makeStageGroup } from '../glbStage.js';
+import { disposeScene } from '../dispose.js';
+import { getGeneration, requestRender } from '../stage3d.js';
 
 // 背景:上から下へのやわらかいグラデーション(釣り場の空の色から作る)
 const bgCache = new Map();
@@ -22,19 +24,20 @@ function backdrop(sky, dark = false) {
 }
 
 export function createHomeScene({ spotId = 'brook' } = {}) {
-  let scene, camera, world, clouds, renderer, sun, shadows = [], look = new THREE.Vector3(0, -0.4, 0.9);
+  let scene, camera, world, clouds, renderer, sun, disposed = false, shadows = [], look = new THREE.Vector3(0, -0.2, 0.4);
   const dir = new THREE.Vector3(0, Math.sin(0.86), Math.cos(0.86)); // 見下ろす角度(約49度)
   let dist = 24;
   return {
     profile: { mode: 'capped', fps: 30, maxDpr: 1.5 },
     init(ctx) {
       renderer = ctx.renderer;
+      disposed = false;
       const spot = spotById(spotId); const V = spot.visual;
       scene = new THREE.Scene();
       scene.background = backdrop(V.dark ? '#1c2c52' : V.sky, !!V.dark);
       camera = new THREE.PerspectiveCamera(30, 1, 0.5, 80);
       scene.environment = skyEnvironment(renderer, V.sky, V.ground);
-      scene.add(new THREE.HemisphereLight('#e4f4ff', '#a08a68', V.dark ? 0.55 : 1.0));
+      scene.add(new THREE.HemisphereLight('#e4f4ff', '#a08a68', V.dark ? 0.55 : 1.05));
       sun = new THREE.DirectionalLight(V.dark ? '#a8c0ff' : '#fff0d6', V.dark ? 1.1 : 2.1);
       sun.position.set(-5, 11, 5);
       sun.castShadow = true;
@@ -43,18 +46,37 @@ export function createHomeScene({ spotId = 'brook' } = {}) {
       sun.shadow.camera.updateProjectionMatrix();
       sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
       scene.add(sun);
-      world = island(spotId); scene.add(world);
+      const readyParts = spot.glb ? getReadyStage(spot.glb) : null;
+      if (readyParts) {
+        world = makeStageGroup(readyParts, { spotId });
+        scene.add(world);
+      } else {
+        world = island(spotId);
+        scene.add(world);
+        if (spot.glb) {
+          loadStageGlb(spot.glb).then((parts) => {
+            if (disposed || !scene) return;
+            const prev = world;
+            world = makeStageGroup(parts, { spotId });
+            scene.add(world);
+            if (prev) { scene.remove(prev); disposeScene(prev); }
+            renderer.shadowMap.needsUpdate = true;
+            requestRender();
+          }).catch((e) => console.warn('[okitsuri] 箱庭モデルの読み込み失敗', spotId, e));
+        }
+      }
       clouds = new THREE.Group();
-      const c = spot.diorama === 'coast' ? [0, -2] : spot.diorama === 'river' ? [0.2, 0.4] : [0, 0.4];
+      const c = spot.diorama === 'coast' ? [0, -2] : spot.diorama === 'river' ? [0.1, 0.2] : [0, 0.4];
       const n = spot.diorama === 'river' ? 1 : 2;
-      for (let i = 0; i < n; i++) { const s = fishShadow(0.5 + i * 0.5, (i % 2 ? -1 : 1) * 0.35, ISLAND.surf - 0.12); s.userData.c = c; scene.add(s); shadows.push(s); }
+      const shadowY = spot.glb ? 0.14 : ISLAND.surf - 0.12;
+      for (let i = 0; i < n; i++) { const s = fishShadow(0.5 + i * 0.5, (i % 2 ? -1 : 1) * 0.35, shadowY); s.userData.c = c; scene.add(s); shadows.push(s); }
       renderer.shadowMap.needsUpdate = true;
       return { scene, camera };
     },
     onResize(w, h) {
       // 島がちょうど画面幅に収まる距離にする(縦長でも横長でも)
       const a = w / h, t = Math.tan(THREE.MathUtils.degToRad(15));
-      dist = Math.max((ISLAND.w / 2 + 0.7) / (t * a), (ISLAND.d * 0.6 + 1.8) / t);
+      dist = Math.max((ISLAND.w / 2 + 0.9) / (t * a), (ISLAND.d * 0.6 + 1.8) / t);
       renderer.shadowMap.needsUpdate = true;
     },
     update(dt, t) {
@@ -67,6 +89,6 @@ export function createHomeScene({ spotId = 'brook' } = {}) {
       camera.lookAt(look);
       return true;
     },
-    dispose() { sun?.shadow?.dispose(); }, // 影の画像を解放(戻るたびにたまらないように)
+    dispose() { disposed = true; sun?.shadow?.dispose(); }, // 影の画像を解放(戻るたびにたまらないように)
   };
 }
