@@ -312,15 +312,16 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
 
 <script src="svg_fallback.js"></script>
-<script src="items.js?v=k2"></script>
+<script src="items.js?v=k3"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
-<script src="art_gemini.js?v=k2"></script>
+<script src="art_gemini.js?v=k3"></script>
+<script src="levels.js?v=1" onerror="window.OKT_LEVELS={}"></script>
 <script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
 <script src="scene.js?v=m6"></script>
 <script>
 "use strict";
-const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
+const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {}, FIXED_LEVELS = window.OKT_LEVELS || {};
 const NEED = 7, BASE_SLOTS = 5, AD_SLOTS = 2;
 const $ = id => document.getElementById(id);
 
@@ -342,11 +343,24 @@ const nVar = type => { const a=ART[type]; return Array.isArray(a)? a.length : 1;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-const EASY_KEYS = ['kutsu','kuma','boushi','slipper','kasa','randoseru','nagagutsu','sandal','hako','ehon','mug','mikan'];
+const EASY_KEYS = ['kutsu','sandal','boushi','slipper','kasa','hako','nagagutsu','tebukuro','mask','kutsukea','kagi'];
 function levelConfig(lv){
   const L = Math.max(1, Math.floor(lv) || 1);
+  const fixed = FIXED_LEVELS[L];
+  if (fixed) return { lv: L, r: fixed.room, s: fixed.stage, block: Math.floor((L - 1) / 5), fixed: true };
   const block = Math.floor((L - 1) / 5);
-  return { lv: L, r: block % ROOMS.length, s: (L - 1) % 5, block };
+  return { lv: L, r: block % ROOMS.length, s: (L - 1) % 5, block, fixed: false };
+}
+function loadLevel(scene, lv){
+  const fixed = FIXED_LEVELS[lv];
+  if (fixed && fixed.items && fixed.specs){
+    const specs = fixed.specs.map(k => ({ key: k, name: (ITEMS[k] && ITEMS[k].name) || k }));
+    const items = fixed.items.map(t => ({ id: t[0], type: t[1], gx: t[2], gy: t[3], h: t[4], size: t[5], rot: t[6], v: t[7], flip: t[8], z: t[9] }));
+    const L = { lv, room: fixed.room, stage: fixed.stage, items, specs, need: fixed.need || NEED, simRate: fixed.simRate, fixed: true };
+    L.blockers = blockersOf(scene, items);
+    return L;
+  }
+  return genLevel(scene, lv);
 }
 function stageParams(lv){
   const { r, s, block } = levelConfig(lv);
@@ -447,11 +461,24 @@ function genLevel(scene, lv){
   for (let attempt=0; attempt<120; attempt++){
     // 全レベル固定配置：レベル番号から常に100%同一のシード・配置・お題順を決定
     const seed = lv * 104729 + attempt * 31337, rnd=mulberry32(seed);
-    // お題：レベル1は大きくて分かりやすい定番12種から、レベル2以降は全39種から重複なしで選ぶ
-    const allKeys = Object.keys(ITEMS).filter(k => ART[k]);
-    const poolKeys = P.easyOnly ? EASY_KEYS.filter(k => ART[k]) : allKeys;
-    const targetPool = shuffle(poolKeys.slice(), rnd);
-    const types=[]; while(types.length<P.baskets) types.push(...shuffle(targetPool.slice(),rnd)); types.length=P.baskets;
+    // お題：その部屋の物7割＋共通お題3割（居間・洗面所の絵ができるまでは共通プールにも含める）
+    const allKeys = Object.keys(ITEMS).filter(k => ART[k] && ART[k].length);
+    const roomKey = ROOMS[r].key;
+    const roomKeys = allKeys.filter(k => ITEMS[k].room === roomKey);
+    const commonKeys = allKeys.filter(k => ITEMS[k].room === 'all' || ITEMS[k].room === 'ima' || ITEMS[k].room === 'senmen');
+    const types=[];
+    if (P.easyOnly) {
+      const easy = shuffle(EASY_KEYS.filter(k => ART[k]), rnd);
+      while(types.length<P.baskets) types.push(...easy);
+      types.length=P.baskets;
+    } else {
+      const nRoom = Math.min(roomKeys.length, Math.round(P.baskets * 0.7));
+      const nCom = P.baskets - nRoom;
+      const rs = shuffle(roomKeys.slice(), rnd), cs = shuffle(commonKeys.slice(), rnd);
+      for(let i=0;i<nRoom;i++) types.push(rs[i%rs.length]);
+      for(let i=0;i<nCom;i++) types.push(cs[i%cs.length]);
+      shuffle(types, rnd);
+    }
     for(let q=1;q<types.length;q++) if(types[q]===types[q-1]) [types[q],types[(q+2)%types.length]]=[types[(q+2)%types.length],types[q]];
     const specs=types.map(t=>({key:t,name:ITEMS[t].name}));
     const n=specs.length*need;
@@ -604,8 +631,9 @@ function renderHome(){
 function openDevPanel(){
   const L=JSON.parse(localStorage.getItem(LK)||'[]');
   const rows=L.slice(-30).reverse().map(e=>`<tr><td>Lv${e.lv||e.stage}</td><td>${e.result}</td><td>${e.sec}s</td><td>${e.retries}</td><td>${e.sim!=null?Math.round(e.sim*100)+'%':''}</td></tr>`).join('');
-  const btns=[...Array(15).keys()].map(i=>{const n=i+1;return `<button class="lvjump-btn${n===prog.level?' cur':''}" data-lv="${n}">${n}</button>`;}).join('');
-  openPanel(`<h2>レベル切替・記録（テスト用）</h2><p style="font-size:13px;margin:0">全レベル固定配置です。任意のレベルをすぐ試せます。</p><div class="lvjump-grid">${btns}</div><table class="log"><tr><th>Lv</th><th>結果</th><th>時間</th><th>リトライ</th><th>勝率</th></tr>${rows||'<tr><td colspan=5>まだありません</td></tr>'}</table><button class="btn main" id="dC">とじる</button>`);
+  const maxBtn = Math.max(60, prog.level);
+  const btns=[...Array(maxBtn).keys()].map(i=>{const n=i+1;return `<button class="lvjump-btn${n===prog.level?' cur':''}" data-lv="${n}">${n}</button>`;}).join('');
+  openPanel(`<h2>レベル切替・記録（テスト用）</h2><p style="font-size:13px;margin:0">Lv1〜60は事前検証済みの固定一覧（全60お題対応）です。</p><div class="lvjump-grid" style="max-height:196px;overflow-y:auto;padding:2px">${btns}</div><table class="log"><tr><th>Lv</th><th>結果</th><th>時間</th><th>リトライ</th><th>勝率</th></tr>${rows||'<tr><td colspan=5>まだありません</td></tr>'}</table><button class="btn main" id="dC">とじる</button>`);
   $('panel').querySelectorAll('.lvjump-btn').forEach(b=>{ b.onclick=()=>{ const lv=Number(b.dataset.lv); prog.level=lv; saveProg(); closePanel(); startLevel(lv); }; });
   $('dC').onclick=closePanel;
 }
@@ -623,7 +651,7 @@ function startLevel(lv){ clearLabels();
     : {initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60};
   scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, ...camOpts, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
-  const level=genLevel(scene, cfg.lv);
+  const level=loadLevel(scene, cfg.lv);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
   G={run:Symbol(), timers:[], level, st:newState(level), lv:cfg.lv, r, s, startAt:Date.now(), retries:(G&&G.lv===cfg.lv)?G.retries:0, rewards:0, adSlots:0, combo:0, comboAt:0, queue:Promise.resolve(), busy:0, ended:false, genMs:Math.round(performance.now()-t0)};
   G.view={active:G.st.active.map(a=>(a&&a!=='L')?{spec:a.spec,got:0}:a), tray:[]};
