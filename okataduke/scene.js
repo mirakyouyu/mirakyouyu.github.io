@@ -872,15 +872,10 @@
       const f = sortedFurn[k];
       // 1. 家具の上面またはより上にある
       const onTop = h >= f.h1 - 0.08 && gx >= f.x0 - 0.45 && gx <= f.x1 + 0.45 && gy >= f.y0 - 0.45 && gy <= f.y1 + 0.45;
-      // 2. 家具より手前側にあり、かつ画面上で家具と重なり得る位置
-      const inFrontX = gx >= f.x1 - 0.06 && gy >= f.y0 - 0.45;
-      const inFrontY = gy >= f.y1 - 0.06 && gx >= f.x0 - 0.45;
-      // 3. 家具の奥にあるか
-      const behind = h < f.h1 - 0.08 && gx < f.x1 - 0.06 && gy < f.y1 - 0.06 && (gx <= f.x0 + 0.06 || gy <= f.y0 + 0.06);
-
-      if ((onTop || inFrontX || inFrontY) && !behind) {
-        afterIdx = k;
-      }
+      // 2. 家具の奥にあるか（高さが家具未満で、X・Yともに家具の手前辺より奥側）
+      const behind = !onTop && h < f.h1 - 0.08 && gx < f.x1 - 0.06 && gy < f.y1 - 0.06;
+      if (behind) break;
+      afterIdx = k;
     }
     return afterIdx + 1; // 0 .. sortedFurn.length
   }
@@ -1172,6 +1167,10 @@
     // =======================================================================
     const itemMap = new Map(); // id -> { data, el, bounceEl, rotEl, svgStr }
     let cleanProgress = 1;
+
+    function renderOrder(item) {
+      return computeItemSlot(item, sortedFurniture) * 100000 + (item.z != null ? item.z : 0);
+    }
 
     function itemFootprint(item) {
       const h = item.h != null ? item.h : 0;
@@ -2123,6 +2122,7 @@
       removeItem,
       itemRect,
       itemFootprint,
+      renderOrder,
       isItemInSafeArea,
       setCleanProgress,
       bounce,

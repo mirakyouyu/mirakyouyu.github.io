@@ -290,8 +290,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js?v=m5" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=m5"></script>
+<script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m6"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -406,10 +406,12 @@ function simRate(L,runs,rnd){
   }
   return win/runs;
 }
-/* 生成：おとり無し。すべての物を「はがす順」で必ず解けて全部スッキリ片付くように配置 */
+/* 生成：おとり無し。実際の描画順(renderOrder)と完全一致する重なり判定で、必ず解けて全部スッキリ片付くように配置 */
 function blockersOf(scene, items){
   const fp=items.map(it=>scene.itemFootprint(it));
-  return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue; const b=items[j]; if(b.z<=a.z) continue;
+  const rz=items.map((it,idx)=>scene.renderOrder ? scene.renderOrder(it) : (it.z!=null?it.z:idx));
+  return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue;
+    if(rz[j]<rz[i] || (rz[j]===rz[i] && j<i)) continue;
     const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7) out.push(j); } return out; });
 }
 function genLevel(scene, lv){
