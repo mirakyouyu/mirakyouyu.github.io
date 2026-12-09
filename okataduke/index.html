@@ -312,11 +312,11 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
 
 <script src="svg_fallback.js"></script>
-<script src="items.js?v=k4"></script>
+<script src="items.js?v=k5"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k4"></script>
-<script src="levels.js?v=4" onerror="window.OKT_LEVELS={}"></script>
+<script src="levels.js?v=5" onerror="window.OKT_LEVELS={}"></script>
 <script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
 <script src="scene.js?v=m7"></script>
 <script>
@@ -461,24 +461,25 @@ function genLevel(scene, lv){
   for (let attempt=0; attempt<120; attempt++){
     // 全レベル固定配置：レベル番号から常に100%同一のシード・配置・お題順を決定
     const seed = lv * 104729 + attempt * 31337, rnd=mulberry32(seed);
-    // お題：その部屋の物7割＋共通お題3割（居間・洗面所の絵ができるまでは共通プールにも含める）
+    // お題：同族（family）が同じマップに被らないように選出（部屋固有を優先しつつ共通・他カテゴリから補完）
     const allKeys = Object.keys(ITEMS).filter(k => !ITEMS[k].disabled && ART[k] && ART[k].length);
     const roomKey = ROOMS[r].key;
-    const roomKeys = allKeys.filter(k => ITEMS[k].room === roomKey);
-    const commonKeys = allKeys.filter(k => ITEMS[k].room === 'all' || ITEMS[k].room === 'ima' || ITEMS[k].room === 'senmen');
-    const types=[];
-    if (P.easyOnly) {
-      const easy = shuffle(EASY_KEYS.filter(k => ART[k]), rnd);
-      while(types.length<P.baskets) types.push(...easy);
-      types.length=P.baskets;
-    } else {
-      const nRoom = Math.min(roomKeys.length, Math.round(P.baskets * 0.7));
-      const nCom = P.baskets - nRoom;
-      const rs = shuffle(roomKeys.slice(), rnd), cs = shuffle(commonKeys.slice(), rnd);
-      for(let i=0;i<nRoom;i++) types.push(rs[i%rs.length]);
-      for(let i=0;i<nCom;i++) types.push(cs[i%cs.length]);
-      shuffle(types, rnd);
-    }
+    const roomKeys = shuffle(allKeys.filter(k => ITEMS[k].room === roomKey), rnd);
+    const commonKeys = shuffle(allKeys.filter(k => ITEMS[k].room === 'all' || ITEMS[k].room === 'ima' || ITEMS[k].room === 'senmen'), rnd);
+    const otherKeys = shuffle(allKeys.filter(k => ITEMS[k].room !== roomKey && ITEMS[k].room !== 'all' && ITEMS[k].room !== 'ima' && ITEMS[k].room !== 'senmen'), rnd);
+    const types=[], usedFam=new Set(), usedKey=new Set();
+    const tryAdd = list => {
+      for (const k of list) {
+        if (types.length >= P.baskets) break;
+        if (usedKey.has(k)) continue;
+        const f = ITEMS[k].family;
+        if (f && usedFam.has(f)) continue;
+        usedKey.add(k); if (f) usedFam.add(f);
+        types.push(k);
+      }
+    };
+    tryAdd(roomKeys); tryAdd(commonKeys); tryAdd(otherKeys);
+    shuffle(types, rnd);
     for(let q=1;q<types.length;q++) if(types[q]===types[q-1]) [types[q],types[(q+2)%types.length]]=[types[(q+2)%types.length],types[q]];
     const specs=types.map(t=>({key:t,name:ITEMS[t].name}));
     const n=specs.length*need;
