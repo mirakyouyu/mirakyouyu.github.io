@@ -338,44 +338,56 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   houseLight.visible = false;
   root.add(houseLight);
 
-  // おもちゃ風の丸い木・川辺の岩・色とりどりの野花
+  // 新立体アセット群(丸い木・針葉樹・苔岩・野花 — すべて絵→Tripo→Blenderの軽量立体)
+  const onAsset = () => { renderer.shadowMap.needsUpdate = true; requestRender(); };
   const treeDefs = [
-    [-4.3, -1.6, 2.2, '#62b04e', false], [-4.8, -5.2, 2.5, '#5aa448', false],
-    [-6.5, -10.5, 2.7, '#58a048', true], [4.8, -2.4, 2.1, '#68b452', false],
-    [1.8, -11.4, 2.4, '#5da84c', false], [7.4, -10.0, 2.6, '#4d9044', true],
-    [-2.5, -14.8, 2.8, '#4e9246', true], [-8.8, -17.5, 2.5, '#58a048', false],
-    [9.2, -16.2, 2.8, '#4a8c44', true],
+    [-4.3, -1.6, 1.25, false], [-4.8, -5.2, 1.4, false],
+    [-6.5, -10.5, 1.55, true], [4.8, -2.4, 1.2, false],
+    [1.8, -11.4, 1.35, false], [7.4, -10.0, 1.5, true],
+    [-2.5, -14.8, 1.6, true], [-8.8, -17.5, 1.45, false],
+    [9.2, -16.2, 1.6, true],
   ];
-  treeDefs.forEach(([x, z, h, c, pine], idx) => {
-    const t = pine ? P.softPine({ h, color: c }) : P.softTree({ h, color: c });
-    t.position.set(x, 0.34, z);
-    const cast = idx < 4;
-    t.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = false; } });
-    root.add(t);
+  treeDefs.forEach(([x, z, s, pine], idx) => {
+    mountGlbAsset(root, pine ? './assets/models/props/tree_pine.glb?v=1' : './assets/models/props/tree_round.glb?v=1', {
+      position: [x, 0.34, z],
+      rotation: [0, (idx * 1.4) % 6.28, 0],
+      scale: s,
+      castShadow: idx < 4,
+      receiveShadow: false,
+      onReady: onAsset,
+    });
   });
 
-  // 川岸の丸い石
+  // 川岸の苔むした丸い石(新立体)
   const rockDefs = [
-    [-2.15, 0.15, 0.9, 0.42], [-2.55, 0.22, -0.5, 0.48], [2.1, 0.15, -2.5, 0.38],
-    [-2.2, 0.12, -9.2, 0.45], [2.25, 0.18, -3.9, 0.32], [-1.9, 0.08, -11.8, 0.36],
+    [-2.15, 0.08, 0.9, 0.85], [-2.55, 0.14, -0.5, 0.95], [2.1, 0.08, -2.5, 0.8],
+    [-2.2, 0.06, -9.2, 0.9], [2.25, 0.1, -3.9, 0.72], [-1.9, 0.04, -11.8, 0.82],
   ];
-  for (const [x, y, z, s] of rockDefs) {
-    const r = P.softRock({ s, color: '#9ca4a8' });
-    r.position.set(brookCenterX(z) + (x > 0 ? brookHalfWidth(z) + 0.12 : -brookHalfWidth(z) - 0.12), y, z);
-    root.add(r);
-  }
+  rockDefs.forEach(([x, y, z, s], idx) => {
+    const rx = brookCenterX(z) + (x > 0 ? brookHalfWidth(z) + 0.14 : -brookHalfWidth(z) - 0.14);
+    mountGlbAsset(root, './assets/models/props/rock_moss.glb?v=1', {
+      position: [rx, y, z],
+      rotation: [0, (idx * 2.1) % 6.28, 0],
+      scale: s,
+      castShadow: false,
+      receiveShadow: false,
+      onReady: onAsset,
+    });
+  });
 
-  // 野花(黄・ピンク・空色)
-  const flowerColors = ['#ffe055', '#ff92b4', '#84d0ff', '#fff6dc'];
+  // 野花の茂み(新立体)
   const flowerSpots = [
-    [-2.8, -3.5], [-3.2, -4.1], [-2.5, -4.5], [2.9, -1.2], [3.4, -0.7], [2.7, -0.2],
-    [3.3, -1.7], [2.2, -7.8], [2.7, -8.3], [-3.1, 0.8],
+    [-2.9, -3.8, 0.95], [3.0, -1.0, 1.0], [2.5, -7.9, 0.9], [-3.2, 0.7, 0.85],
   ];
-  flowerSpots.forEach(([x, z], idx) => {
-    const f = P.flower({ color: flowerColors[idx % flowerColors.length] });
-    f.position.set(x, 0.36, z);
-    f.scale.setScalar(1.45);
-    root.add(f);
+  flowerSpots.forEach(([x, z, s], idx) => {
+    mountGlbAsset(root, './assets/models/props/flower_patch.glb?v=1', {
+      position: [x, 0.32, z],
+      rotation: [0, (idx * 1.8) % 6.28, 0],
+      scale: s,
+      castShadow: false,
+      receiveShadow: false,
+      onReady: onAsset,
+    });
   });
 
   const clouds = buildClayClouds();

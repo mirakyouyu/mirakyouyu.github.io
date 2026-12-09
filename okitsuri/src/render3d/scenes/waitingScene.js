@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { spotById } from '../../data/spots.js';
 import { createSatoyamaWorld, brookCenterX } from './satoyamaWorld.js';
-import { diorama, fishShadow, skyEnvironment } from '../builders/worldBuilder.js';
+import { createStageWorld } from './stageWorld.js';
+import { fishShadow } from '../builders/worldBuilder.js';
 import { mountGlbAsset } from '../glbProp.js';
 import * as P from '../builders/propBuilder.js';
 import { rippleRing } from './common.js';
@@ -35,21 +36,12 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
 
       if (spotId === 'brook') {
         satoyama = createSatoyamaWorld(scene, ctx.renderer, { includePierProps: true });
-        camera.position.set(0.05, 2.38, 5.45);
-        camera.lookAt(0.05, 0.55, -4.4);
       } else {
-        // ほかの釣り場でも各ステージの景色を出して昼→夕暮れ→夜を演出
-        scene.environment = skyEnvironment(ctx.renderer, spot.visual.sky, spot.visual.ground);
-        scene.background = new THREE.Color(spot.visual.sky);
-        scene.fog = new THREE.Fog(spot.visual.sky, 10, 26);
-        scene.add(new THREE.HemisphereLight('#e4f4ff', '#6a7a68', 1.0));
-        const sun = new THREE.DirectionalLight('#fff0d6', 1.6); sun.position.set(-4, 9, 5); scene.add(sun);
-        fallbackWorld = diorama(spotId);
-        scene.add(fallbackWorld);
-        bobPos.set(0, -0.06, 0.4);
-        camera.position.set(0, 2.2, 5.2);
-        camera.lookAt(0, 0.4, -2.5);
+        satoyama = createStageWorld(scene, ctx.renderer, spotId, { includePierProps: true });
+        bobPos.set(0.0, -0.10, 0.45);
       }
+      camera.position.set(0.05, 2.38, 5.45);
+      camera.lookAt(0.05, 0.55, -4.4);
 
       // 可愛いおもちゃ調の浮き(新立体 + 読み込み中は簡易浮き)
       bobGroup = new THREE.Group();

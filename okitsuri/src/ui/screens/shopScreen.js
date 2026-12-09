@@ -1,4 +1,4 @@
-// 釣具屋:竿・エサ・仕掛けを魚を売ったお金で強化する
+// 釣具屋:上の広い3Dショーケースで竿・エサ・仕掛けをはっきり見せ、下のコンパクトなカードで即強化できる
 import * as state from '../../core/state.js';
 import * as sound from '../../platform/sound.js';
 import * as haptics from '../../platform/haptics.js';
@@ -15,20 +15,45 @@ let selected = 'rod';
 
 function render(root) {
   const d = state.get();
+  const g = GEAR.find((x) => x.id === selected) || GEAR[0];
+  const lv = d.gear[g.id];
+  const max = lv >= GEAR_MAX;
+  const price = GEAR_PRICES[lv];
+  const canBuy = !max && d.money >= price;
+
   root.innerHTML = `
-    <section class="screen">
+    <section class="screen shop">
       ${topbar('釣具屋', moneyPill(d.money))}
-      <div style="flex:1"></div>
-      <div class="sheet shop-panel">${GEAR.map((g) => {
-        const lv = d.gear[g.id]; const max = lv >= GEAR_MAX; const price = GEAR_PRICES[lv];
-        return `<div class="shop-item gear ${selected === g.id ? 'sel' : ''}" data-sel="${g.id}">
-          <span class="gico">${ICON['gear_' + g.id]}</span>
-          <div class="name">${g.name}<span class="pips">${Array.from({ length: GEAR_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></div>
-          <div class="desc">${g.desc}<br>いま:${lv ? g.effect(lv) : 'ふつう'}${max ? '' : ` → 次:<b>${g.effect(lv + 1)}</b>`}</div>
-          ${max ? '<button class="btn" disabled>最大まで強くした</button>'
-            : `<button class="btn good" data-up="${g.id}" ${d.money < price ? 'disabled' : ''}><span class="ico">${ICON.coin}</span>${d.money < price ? `${price.toLocaleString()} G(あと ${(price - d.money).toLocaleString()} G)` : `強化する ${price.toLocaleString()} G`}</button>`}
-        </div>`;
-      }).join('')}</div>
+      <div class="shop-stage" data-stage="1">
+        <div class="shop-stage-badge">${g.name} <b>Lv.${lv}</b></div>
+      </div>
+      <div class="sheet shop-dock">
+        <div class="shop-tabs">${GEAR.map((item) => {
+          const ilv = d.gear[item.id];
+          const iprice = GEAR_PRICES[ilv];
+          const affordable = ilv < GEAR_MAX && d.money >= iprice;
+          return `<button class="shop-tab ${selected === item.id ? 'on' : ''}" data-sel="${item.id}">
+            <span class="gico">${ICON['gear_' + item.id]}</span>
+            <span class="tname">${item.name}</span>
+            <span class="tlv">Lv.${ilv}${ilv >= GEAR_MAX ? ' 最大' : ''}</span>
+            ${affordable ? '<i class="dot" aria-hidden="true"></i>' : ''}
+          </button>`;
+        }).join('')}</div>
+        <div class="shop-detail">
+          <div class="shop-head">
+            <div class="name">${g.name}</div>
+            <span class="pips">${Array.from({ length: GEAR_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>
+          </div>
+          <div class="desc">${g.desc}</div>
+          <div class="effect-row">
+            <span class="eff-now">いま：${lv ? g.effect(lv) : 'ふつう'}</span>
+            ${max ? '<span class="eff-max">最大強化ずみ</span>' : `<span class="eff-next">次：<b>${g.effect(lv + 1)}</b></span>`}
+          </div>
+          ${max
+            ? '<button class="btn" disabled>最大まで強くした</button>'
+            : `<button class="btn good" data-up="${g.id}" ${canBuy ? '' : 'disabled'}><span class="ico">${ICON.coin}</span>${canBuy ? `強化する ${price.toLocaleString()} G` : `${price.toLocaleString()} G（あと ${(price - d.money).toLocaleString()} G）`}</button>`}
+        </div>
+      </div>
     </section>`;
 }
 
@@ -38,6 +63,19 @@ export default {
     scene3d = stage3d.mount(() => createShopScene({ levels: { ...d.gear }, selected }));
     render(root);
     root.onclick = (e) => {
+      const stageEl = e.target.closest('[data-stage]');
+      if (stageEl && scene3d?.pick) {
+        const frame = document.getElementById('frame').getBoundingClientRect();
+        const picked = scene3d.pick(e.clientX - frame.left, e.clientY - frame.top, frame.width, frame.height);
+        if (picked && picked !== selected) {
+          sound.unlock();
+          selected = picked;
+          scene3d.select(selected);
+          sound.play('tap');
+          render(root);
+          return;
+        }
+      }
       const t = e.target.closest('[data-act],[data-up],[data-sel]');
       if (!t) return;
       sound.unlock();
@@ -53,7 +91,12 @@ export default {
         render(root);
         return;
       }
-      if (t.dataset.sel && selected !== t.dataset.sel) { selected = t.dataset.sel; scene3d?.select(selected); sound.play('tap'); render(root); }
+      if (t.dataset.sel && selected !== t.dataset.sel) {
+        selected = t.dataset.sel;
+        scene3d?.select(selected);
+        sound.play('tap');
+        render(root);
+      }
     };
   },
   leave() { scene3d = null; document.getElementById('app').onclick = null; },

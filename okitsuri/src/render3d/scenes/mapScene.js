@@ -66,12 +66,15 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
         onReady: () => stage3d.requestRender(),
       });
 
-      // 手前の沖に浮かぶ可愛い小舟
-      boat = P.boat({ color: '#b47844' });
-      boat.scale.setScalar(0.55);
-      boat.position.set(1.85, 0.02, 5.45);
-      boat.rotation.y = 0.65;
-      scene.add(boat);
+      // 手前の沖に浮かぶ可愛い木製小舟(新立体)
+      boat = mountGlbAsset(scene, './assets/models/props/boat_toy.glb?v=1', {
+        position: [1.85, 0.04, 5.45],
+        rotation: [0, 0.65, 0],
+        scale: 0.9,
+        castShadow: false,
+        receiveShadow: false,
+        onReady: () => stage3d.requestRender(),
+      });
 
       // 島のまわりを浮かぶふわふわの雲
       const cldMat = lambert('#ffffff');

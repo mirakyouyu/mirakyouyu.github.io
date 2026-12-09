@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as stage3d from '../stage3d.js';
 import { acquire } from '../modelRegistry.js';
 import { addLights, lambert, geo, fishEnvironment } from '../sharedAssets.js';
+import { mountGlbAsset } from '../glbProp.js';
 import * as P from '../builders/propBuilder.js';
 import { disposeScene } from '../dispose.js';
 
@@ -31,7 +32,16 @@ export function createInventoryScene() {
         current = acquire('fish', fishId, { silhouette, variant });
         current.scale.setScalar(1.9 / current.userData.length * (variant === 'giant' && !silhouette ? 1.25 : 1));
       } else {
-        current = P.bucket(); current.position.y = -0.72; current.scale.setScalar(1.3);
+        current = new THREE.Group();
+        const fb = P.bucket(); fb.position.y = -0.72; fb.scale.setScalar(1.3);
+        current.add(fb);
+        mountGlbAsset(current, './assets/models/props/bucket_toy.glb?v=1', {
+          position: [0, -0.72, 0],
+          scale: 1.0,
+          castShadow: false,
+          receiveShadow: false,
+          onReady: () => { fb.visible = false; stage3d.requestRender(); },
+        });
       }
       holder.add(current); popT = 0;
       stage3d.requestRender();

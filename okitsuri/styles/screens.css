@@ -104,18 +104,31 @@ html:has(#frame[data-screen="waiting"]), body:has(#frame[data-screen="waiting"])
 .r-c1 { --rc: var(--r1); --rb: var(--r1-bg); } .r-c2 { --rc: var(--r2); --rb: var(--r2-bg); } .r-c3 { --rc: var(--r3); --rb: var(--r3-bg); } .r-c4 { --rc: var(--r4); --rb: var(--r4-bg); } .r-c5 { --rc: var(--r5); --rb: var(--r5-bg); }
 
 /* ---- 釣具屋 ---- */
-.shop-panel { padding: 0 0 8px; max-height: 54%; overflow-y: auto; }
-.shop-item { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; align-items: center; padding: 12px; margin: 0 16px 10px; background: var(--card); border-radius: 18px; border: 2px solid #e6dec9; box-shadow: var(--shadow-card); cursor: pointer; }
-.shop-item.sel { border-color: var(--brand); background: #f5fcfd; box-shadow: 0 3px 0 var(--brand), 0 0 0 3px rgba(30, 142, 158, .14); }
-.shop-item .gico { width: 56px; height: 56px; grid-row: span 2; }
-.shop-item .name { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
-.pips { display: inline-flex; gap: 3px; }
-.pips i { width: 10px; height: 10px; border-radius: 3px; background: #e3dac6; }
+.shop-stage { flex: 1; position: relative; min-height: 44%; cursor: pointer; }
+.shop-stage-badge { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: rgba(251, 249, 242, .92); border: 2px solid #e3dac6; box-shadow: 0 3px 10px rgba(24, 56, 66, .14); font-size: 13px; font-weight: 800; color: var(--ink); pointer-events: none; white-space: nowrap; }
+.shop-stage-badge b { color: var(--brand); font-family: var(--font-num); margin-left: 4px; }
+.shop-dock { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.shop-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shop-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 6px; border-radius: 16px; background: var(--card); border: 2px solid #e6dec9; box-shadow: 0 3px 0 #dfd6c3; color: var(--ink-sub); transition: transform 80ms, border-color 120ms; }
+.shop-tab:active { transform: translateY(2px); }
+.shop-tab.on { border-color: var(--brand); background: #f3fcfd; color: var(--ink); box-shadow: 0 3px 0 var(--brand), 0 0 0 3px rgba(30, 142, 158, .14); }
+.shop-tab .gico { width: 32px; height: 32px; display: block; }
+.shop-tab .gico svg { width: 100%; height: 100%; }
+.shop-tab .tname { font-size: 13px; font-weight: 800; }
+.shop-tab .tlv { font-size: 11px; font-weight: 700; font-family: var(--font-num); color: var(--brand-dark); }
+.shop-tab .dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px #fff; }
+.shop-detail { background: var(--card); border-radius: 18px; border: 2px solid #e6dec9; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-card); }
+.shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shop-head .name { font-size: 18px; font-weight: 900; color: var(--ink); }
+.pips { display: inline-flex; gap: 4px; }
+.pips i { width: 12px; height: 12px; border-radius: 4px; background: #e3dac6; }
 .pips i.on { background: linear-gradient(180deg, #ffd24d, #f5a81c); box-shadow: 0 1px 0 #c97900; }
-.shop-item .desc { font-size: 12px; color: var(--ink-sub); line-height: 1.6; }
-.shop-item .desc b { color: var(--good-bottom); }
-.shop-item .btn { grid-column: 1 / -1; margin-top: 6px; min-height: 44px; font-size: 15px; }
-.shop-item .btn svg { width: 22px; height: 22px; }
+.shop-detail .desc { font-size: 13px; color: var(--ink-sub); line-height: 1.5; }
+.effect-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 7px 10px; border-radius: 12px; background: #f6f2e7; font-size: 12px; color: var(--ink-sub); }
+.effect-row .eff-next b { color: var(--good-bottom); font-weight: 800; }
+.effect-row .eff-max { color: var(--brand); font-weight: 800; }
+.shop-detail .btn { margin-top: 2px; min-height: 46px; font-size: 15px; }
+.shop-detail .btn svg { width: 20px; height: 20px; }
 
 /* ---- 地図 ---- */
 .map-stage { flex: 1; touch-action: none; }

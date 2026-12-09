@@ -1,9 +1,8 @@
 // 魚マスタ(仮)。size は [最小cm, 最大cm]。
 // visual はローポリの組み立てレシピ(neon 設計)。glb を指定すれば将来そちらを読む。
 import { FISH_LOOKS } from './fishLooks.js';
-// Tripo+Blender で作った魚(assets/models/fish/<id>.glb)。ここに id を足すと glb を使う
-const GLB = new Set(['nijimasu', 'funa', 'haya', 'medaka']);
-const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color, ...FISH_LOOKS[id], glb: GLB.has(id) ? `./assets/models/fish/${id}.glb` : null } });
+// 全66種すべて 基準絵→Tripo→軽量Blender の立体(assets/models/fish/<id>.glb)を使用
+const F = (id, spotId, rarity, name, min, max, color) => ({ id, spotId, rarity, name, size: [min, max], visual: { color, ...FISH_LOOKS[id], glb: `./assets/models/fish/${id}.glb?v=2` } });
 
 export const FISH = [
   F('medaka', 'brook', 1, 'メダカ', 3, 5, '#c9b78a'),
