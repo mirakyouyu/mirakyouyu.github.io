@@ -552,7 +552,24 @@ const SFX={
   warn(){tone(300,.1,'square',.12);tone(250,.14,'square',.12,.1);}, fail(){tone(440,.2,'triangle',.25);tone(370,.2,'triangle',.25,.18);tone(294,.4,'triangle',.25,.36);},
   clear(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.09));tone(1568,.5,'sine',.12,.5);}, tick(){tone(880,.04,'sine',.08);},
 };
-const buzz=ms=>{if(!hapticsOn)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const _capP=()=>window.Capacitor&&window.Capacitor.Plugins;
+const buzz=ms=>{
+  if(!hapticsOn)return;
+  try{
+    const H=_capP()&&_capP().Haptics;
+    if(H){
+      if(Array.isArray(ms)){
+        if(ms.length>=5) H.notification({type:'SUCCESS'});
+        else if(ms[0]>=30) H.notification({type:'ERROR'});
+        else H.notification({type:'WARNING'});
+      }else if(ms>=22) H.impact({style:'MEDIUM'});
+      else H.impact({style:'LIGHT'});
+      return;
+    }
+    navigator.vibrate&&navigator.vibrate(ms);
+  }catch(e){}
+};
+try{ const P=_capP(); if(P&&P.SplashScreen) window.addEventListener('load',()=>setTimeout(()=>P.SplashScreen.hide().catch(()=>{}),150)); }catch(e){}
 
 /* ================= 保存（レベル進行・コイン・設定） ================= */
 const PK='okt2-progress', LK='okt2-log';
