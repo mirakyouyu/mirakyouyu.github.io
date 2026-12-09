@@ -1048,15 +1048,7 @@
         transform: translate(-50%, -50%);
       }
       .okt-item-shadow {
-        position: absolute;
-        left: 50%;
-        bottom: 3%;
-        width: 86%;
-        height: 18%;
-        transform: translateX(-50%);
-        border-radius: 50%;
-        background: radial-gradient(ellipse, rgba(74,46,30,0.42) 0%, rgba(74,46,30,0.28) 55%, rgba(74,46,30,0) 72%);
-        pointer-events: none;
+        display: none;
       }
       .okt-item-bounce {
         width: 100%;
@@ -1068,6 +1060,7 @@
         width: 100%;
         height: 100%;
         pointer-events: none;
+        filter: drop-shadow(1.5px 3.5px 1.2px rgba(74, 46, 30, 0.28));
       }
       .okt-item-rot svg {
         display: block;
@@ -1915,9 +1908,9 @@
         for (const it of slots[si]) {
           const im = itemImgs.get(it.id); if (!im) continue;
           const fp = itemFootprint(it), px = (it.size != null ? it.size : 1) * ITEM_BASE_PX;
-          ctx.fillStyle = 'rgba(74,58,44,0.2)'; ctx.beginPath(); ctx.ellipse(fp.cx, fp.cy + px * 0.33, px * 0.33, px * 0.11, 0, 0, Math.PI * 2); ctx.fill();
           ctx.save(); ctx.translate(fp.cx, fp.cy); ctx.rotate((it.rot || 0) * Math.PI / 180);
           if (/scale\(-1,1\)/.test(it.svg)) ctx.scale(-1, 1);
+          ctx.shadowColor = 'rgba(74,46,30,0.28)'; ctx.shadowBlur = 3; ctx.shadowOffsetX = 1.5; ctx.shadowOffsetY = 3.5;
           ctx.drawImage(im, -px / 2, -px / 2, px, px); ctx.restore();
         }
         if (si < sortedFurniture.length && furnImgs[si]) ctx.drawImage(furnImgs[si], 0, 0, SCENE_W, SCENE_H);

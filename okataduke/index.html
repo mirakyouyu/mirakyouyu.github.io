@@ -149,11 +149,14 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <div class="ov" id="adov"><div class="adbox"><div>広告（ダミー）</div><div style="font-size:13px;opacity:.7;margin-top:6px" id="adkind"></div><div class="cnt" id="adcnt">5</div><div style="font-size:13px;opacity:.7">ここに本物の広告が入ります</div></div></div>
 
 <script src="svg_fallback.js"></script>
-<script src="items.js?v=k1"></script>
+<script src="items.js?v=2d2"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_gemini.js?v=k1"></script>
+<script src="art_stage1.js?v=2d2"></script>
 <script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=t1"></script>
+<script src="scene.js?v=t2"></script>
+<script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=t2"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -269,7 +272,7 @@ function blockersOf(scene, items){
 function genLevel(scene, r, s, variant){
   const room=ROOMS[r], P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE=0.76;
+  const BASE=0.82;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
     // お題：部屋の物から種類を選ぶ。足りなければ他の部屋の物も使う
@@ -284,9 +287,9 @@ function genLevel(scene, r, s, variant){
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? 0.9 : 0.12;
+      const jit = c.surface==='floor' ? 0.72 : 0.12;
       const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
-      items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.9+rnd()*0.2),rot:rnd()*30-15,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
+      items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.92+rnd()*0.18),rot:rnd()*24-12,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
     }
     const blk0=blockersOf(scene,items);
     const gone=new Uint8Array(n), peel=[];
@@ -301,7 +304,9 @@ function genLevel(scene, r, s, variant){
     }
     const W=attempt>=100 ? 0 : P.window + Math.floor(attempt/15);
     for(let k=0;k<seq.length;k++){ const j=Math.min(seq.length-1, k+Math.floor(rnd()*W)); [seq[k],seq[j]]=[seq[j],seq[k]]; }
-    peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=Math.floor(rnd()*nVar(it.type)); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
+    const vCount={};
+    const nextVar=t=>{ const nv=nVar(t); if(vCount[t]==null) vCount[t]=Math.floor(rnd()*nv); return (vCount[t]++)%nv; };
+    peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
     // おとり：お題に出ていない物（他の部屋の物＋日用品）を1種1〜3個。お題の物より下(z小)に置く
     const pool=shuffle([...DECOYS, ...room.items.filter(k=>!types.includes(k))].filter(k=>ART[k]),rnd);  // おとりは日用品＋その部屋の物だけ
     const nDecoy=Math.round(n*P.decoyRate/(1-P.decoyRate));
@@ -310,8 +315,8 @@ function genLevel(scene, r, s, variant){
     for(let d=0, pi=0; d<nDecoy; pi++){
       const type=pool[pi%pool.length], cnt=ITEMS[type].decoy?1+Math.floor(rnd()*3):1+Math.floor(rnd()*2);
       for(let c=0;c<cnt&&d<nDecoy;c++,d++){
-        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.6:0.1;
-        const it={id:items.length,type,decoy:true,gx:sp.gx+(rnd()*2-1)*jit,gy:sp.gy+(rnd()*2-1)*jit,h:sp.h,size:BASE*(0.9+rnd()*0.2)*ITEMS[type].size,rot:rnd()*30-15,v:Math.floor(rnd()*nVar(type)),flip:rnd()<0.5?1:0,z:0};
+        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.55:0.1;
+        const it={id:items.length,type,decoy:true,gx:sp.gx+(rnd()*2-1)*jit,gy:sp.gy+(rnd()*2-1)*jit,h:sp.h,size:BASE*(0.92+rnd()*0.18)*ITEMS[type].size,rot:rnd()*24-12,v:nextVar(type),flip:rnd()<0.5?1:0,z:0};
         const f=scene.itemFootprint(it); let zmin=(it.gx+it.gy)*10+it.h*30;
         for(let j=0;j<n;j++){ const B=fpT[j]; if(Math.hypot(f.cx-B.cx,f.cy-B.cy)<(f.r+B.r)*0.75) zmin=Math.min(zmin, items[j].z-1-rnd()); }
         it.z=zmin-2-rnd()*2; items.push(it);
