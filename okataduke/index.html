@@ -40,7 +40,8 @@ button{font-family:inherit;color:inherit}
 .bk .body{position:absolute;left:0;right:0;top:14px;bottom:0;border:2.5px solid #14536b;border-radius:10px 10px 16px 16px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px;cursor:pointer}
 .bk .rim{position:absolute;left:-2px;right:-2px;top:10px;height:12px;border:2.5px solid #14536b;border-radius:6px;z-index:2;pointer-events:none}
-.bk .name{font-size:14.5px;font-weight:800;margin-top:4px;padding:0 4px;text-align:center;line-height:1.12;letter-spacing:-.01em}
+.bk .name{font-size:14px;font-weight:800;margin-top:4px;padding:0 3px;text-align:center;line-height:1.12;letter-spacing:-.02em;word-break:keep-all}
+.bk .name.long{font-size:11.5px;letter-spacing:-.04em}
 .bk .cnt{margin-top:2px;font-size:12.5px;font-weight:900;line-height:1.1;color:#fff;background:none;padding:0}
 .bk.locked .name{font-size:20px}
 .bk .unlock{margin-top:2px;background:#ffd25e;border:2px solid #8a4b0c;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;box-shadow:0 2px 0 #8a4b0c;display:inline-flex;align-items:center;gap:3px;cursor:pointer}
@@ -181,8 +182,6 @@ function itemHTML(type, v=0, flip=0){
   return itemSVG(type, v, flip);
 }
 const nVar = type => { const a=ART[type]; return Array.isArray(a)? a.length : 1; };
-const DECOYS = Object.keys(ITEMS).filter(k=>ITEMS[k].decoy);
-const isDecoy = (L,i) => !!L.items[i].decoy;
 
 /* ================= ルール（エンジン） ================= */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -190,9 +189,8 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 
 function stageParams(r,s){
   return {
-    baskets: [6,6,7,8,9][s] + r,          // お題の数＝種類の数（Stage 1から華やかな物量）
-    decoyRate: [r===0?.67:.44,r===0?.64:.46,.42,.40,.40][s],   // 全体に対するおとりの割合（びっしり密集感）
-    piles:   [r===0?26:16,24,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと密集）
+    baskets: [16,18,20,22,24][s] + r,     // おとり無し：全部屋すべての物が片付くカゴ数（Stage 1=16カゴ・112個）
+    piles:   [44,48,52,56,60][s] + r*2,   // 山の数（床じゅうに均等＆ぎっしり散らばる）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -231,7 +229,7 @@ function doTap(L,st,i){
   return null;
 }
 function unlockBasket(L,st,k){ if(st.active[k]!=='L') return []; const ev=[]; const nxt = st.next<L.specs.length ? st.next++ : -1; st.active[k] = nxt>=0?{spec:nxt,got:0}:null; ev.push({t:'unlock',k,spec:nxt}); cascade(L,st,ev); return ev; }
-function isWin(L,st){ return st.next>=L.specs.length && st.active.every(a=>a===null||a==='L') && st.tray.every(i=>L.items[i].decoy); }
+function isWin(L,st){ return st.next>=L.specs.length && st.active.every(a=>a===null||a==='L') && st.tray.length===0; }
 function isStuck(L,st){
   if (st.tray.length<st.cap) return false;
   for (let i=0;i<L.items.length;i++) if (tappable(L,st,i) && slotFor(L,st,L.items[i].type)>=0) return false;
@@ -246,7 +244,7 @@ function solve(L,limit=15000){
     if(isWin(L,st)) return true;
     if(st.tray.length>=st.cap) return false;
     const k=key(st); if(memo.has(k)) return false; memo.add(k);
-    for(let i=0;i<L.items.length;i++){ if(L.items[i].decoy || !tappable(L,st,i)) continue; const s2=cloneState(st); if(!doTap(L,s2,i)) continue; if(dfs(s2)) return true; }
+    for(let i=0;i<L.items.length;i++){ if(!tappable(L,st,i)) continue; const s2=cloneState(st); if(!doTap(L,s2,i)) continue; if(dfs(s2)) return true; }
     return false;
   }
   return dfs(newState(L));
@@ -257,7 +255,7 @@ function simRate(L,runs,rnd){
     const st=newState(L); let g=0;
     while(!isWin(L,st)&&g++<800){
       const tap=[],dir=[];
-      for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){ if(L.items[i].decoy && rnd()<0.85) continue; tap.push(i); if(slotFor(L,st,L.items[i].type)>=0) dir.push(i);}
+      for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){ tap.push(i); if(slotFor(L,st,L.items[i].type)>=0) dir.push(i);}
       let p;
       if(dir.length&&(rnd()<0.8||st.tray.length>=st.cap)) p=dir[Math.floor(rnd()*dir.length)];
       else if(st.tray.length<st.cap&&tap.length){ const tt=new Set(st.tray.map(i=>L.items[i].type)); const pref=tap.filter(i=>tt.has(L.items[i].type)); p=(pref.length&&rnd()<0.5)?pref[Math.floor(rnd()*pref.length)]:tap[Math.floor(rnd()*tap.length)]; }
@@ -268,21 +266,21 @@ function simRate(L,runs,rnd){
   }
   return win/runs;
 }
-/* 生成：お題の物は「はがす順」で必ず解けるように置き、おとりはお題の物より下に敷く（どかさなくても解ける） */
+/* 生成：おとり無し。すべての物を「はがす順」で必ず解けて全部スッキリ片付くように配置 */
 function blockersOf(scene, items){
   const fp=items.map(it=>scene.itemFootprint(it));
   return items.map((a,i)=>{ const out=[]; for(let j=0;j<items.length;j++){ if(j===i) continue; const b=items[j]; if(b.z<=a.z) continue;
     const A=fp[i],B=fp[j]; if(Math.hypot(A.cx-B.cx,A.cy-B.cy)<(A.r+B.r)*0.7) out.push(j); } return out; });
 }
 function genLevel(scene, r, s, variant){
-  const room=ROOMS[r], P=stageParams(r,s);
+  const P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE=r===0?0.94:0.80;
+  const BASE=r===0?0.96:0.84;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
-    // お題：場所を問わず全アセットから選ぶ（重複なし・バラエティ豊かに混ぜる）
+    // お題：場所を問わず全39種のアセットから重複なしで選ぶ（おとり無し・全部片付く）
     const allKeys = Object.keys(ITEMS).filter(k => ART[k]);
-    const targetPool = shuffle(allKeys.filter(k => k !== 'kamikuzu'), rnd);
+    const targetPool = shuffle(allKeys.slice(), rnd);
     const types=[]; while(types.length<P.baskets) types.push(...shuffle(targetPool.slice(),rnd)); types.length=P.baskets;
     for(let q=1;q<types.length;q++) if(types[q]===types[q-1]) [types[q],types[(q+2)%types.length]]=[types[(q+2)%types.length],types[q]];
     const specs=types.map(t=>({key:t,name:ITEMS[t].name}));
@@ -292,7 +290,7 @@ function genLevel(scene, r, s, variant){
     const items=[];
     for(let i=0;i<n;i++){
       const c=centers[i%centers.length], layer=Math.floor(i/centers.length);
-      const jit = c.surface==='floor' ? (r===0?0.56:0.72) : 0.12;
+      const jit = c.surface==='floor' ? (r===0?0.70:0.74) : 0.14;
       const gx=c.gx+(rnd()*2-1)*jit, gy=c.gy+(rnd()*2-1)*jit;
       items.push({id:i,type:null,gx,gy,h:c.h,size:BASE*(0.92+rnd()*0.18),rot:rnd()*24-12,v:0,flip:0,z:(gx+gy)*10 + c.h*30 + layer*4 + 20 + rnd()});
     }
@@ -312,25 +310,8 @@ function genLevel(scene, r, s, variant){
     const vOrder={}, vIdx={};
     const nextVar=t=>{ const nv=nVar(t); if(!vOrder[t]){ vOrder[t]=shuffle([...Array(nv).keys()],rnd); vIdx[t]=0; } return vOrder[t][(vIdx[t]++)%nv]; };
     peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
-    // おとり：お題に出ていない全アセット（全部屋＋日用品）からカラフルに配置。お題の物より下(z小)に置く
-    const pool=shuffle(allKeys.filter(k=>!types.includes(k)),rnd);
-    const nDecoy=Math.round(n*P.decoyRate/(1-P.decoyRate));
-    const dspots=scene.getSpots(nDecoy*2+20, seed+7).slice(); shuffle(dspots,rnd);
-    const fpT=items.map(it=>scene.itemFootprint(it));
-    for(let d=0, pi=0; d<nDecoy; pi++){
-      const type=pool[pi%pool.length], cnt=ITEMS[type].decoy?1+Math.floor(rnd()*3):1+Math.floor(rnd()*2);
-      for(let c=0;c<cnt&&d<nDecoy;c++,d++){
-        const sp=dspots[d%dspots.length]; const jit=sp.surface==='floor'?0.55:0.1;
-        const it={id:items.length,type,decoy:true,gx:sp.gx+(rnd()*2-1)*jit,gy:sp.gy+(rnd()*2-1)*jit,h:sp.h,size:BASE*(0.92+rnd()*0.18)*ITEMS[type].size,rot:rnd()*24-12,v:nextVar(type),flip:rnd()<0.5?1:0,z:0};
-        const f=scene.itemFootprint(it); let zmin=(it.gx+it.gy)*10+it.h*30;
-        for(let j=0;j<n;j++){ const B=fpT[j]; if(Math.hypot(f.cx-B.cx,f.cy-B.cy)<(f.r+B.r)*0.75) zmin=Math.min(zmin, items[j].z-1-rnd()); }
-        it.z=zmin-2-rnd()*2; items.push(it);
-      }
-    }
     const L={room:r,stage:s,variant,items,specs};
     L.blockers=blockersOf(scene,items);
-    // おとりはお題の物を絶対にふさがない（念のため除く）
-    for(let i=0;i<n;i++) L.blockers[i]=L.blockers[i].filter(j=>!items[j].decoy);
     const st0=newState(L);
     if(!items.some((it,i)=>tappable(L,st0,i)&&slotFor(L,st0,it.type)>=0)){stat.nostart++; continue;}
     if(!solve(L)){stat.unsolved++; continue;}
@@ -416,7 +397,7 @@ function returnFromTray(n){
     Object.assign(f.style,{left:rc.left+'px',top:rc.top+'px',width:rc.width+'px',height:rc.height+'px'}); document.body.appendChild(f);
     f.animate([{transform:'none',opacity:1},{transform:`translate(${to.left-rc.left}px,${to.top-rc.top}px) scale(${Math.max(to.width,1)/rc.width})`,opacity:.2}],{duration:380,delay:n2*80,easing:'ease-in'}).finished.catch(()=>{}).finally(()=>f.remove());
     scene.highlight&&scene.highlight(i,900); });
-  { let g=0,t=0; G.level.items.forEach((x,j)=>{ if(!x.decoy){t++; if(G.st.gone[j]) g++;} }); scene.setCleanProgress(g/t); }
+  { let g=0; for(let j=0;j<G.level.items.length;j++) if(G.st.gone[j]) g++; scene.setCleanProgress(g/G.level.items.length); }
   bubbleAt($('tray'),'3つ部屋にもどしたよ');
 }
 function later(fn,ms){ const run=G&&G.run; const id=setTimeout(()=>{ if(G&&G.run===run) fn(); },ms); if(G) G.timers.push(id); return id; }
@@ -425,7 +406,7 @@ function basketInner(k){
   if (a==='L') return `<div class="rim"></div><div class="body"><div class="lid"></div><div class="keyhole"></div><button class="unlock" data-k="${k}">解放 <span class="ad">🎬</span></button></div>`;
   if (!a) return `<div class="rim"></div><div class="body"></div>`;
   const sp=G.level.specs[a.spec];
-  return `<button class="tab" data-fill="${k}">補充 <span class="ad">🎬</span></button><div class="rim"></div><div class="body"><div class="name">${sp.name}</div><div class="cnt">${a.got}/${NEED}</div></div>`;
+  return `<button class="tab" data-fill="${k}">補充 <span class="ad">🎬</span></button><div class="rim"></div><div class="body"><div class="name${sp.name.length>=6?' long':''}">${sp.name}</div><div class="cnt">${a.got}/${NEED}</div></div>`;
 }
 function renderBaskets(){
   const w=$('baskets'); w.innerHTML=''; G.bkEls=[];
@@ -489,7 +470,7 @@ function launch(i, ev){
   const L=G.level, it=L.items[i];
   const rect=scene.removeItem(i);
   SFX[ITEMS[it.type].mat](); buzz(12);
-  { let g=0,t=0; L.items.forEach((x,j)=>{ if(!x.decoy){t++; if(G.st.gone[j]) g++;} }); scene.setCleanProgress(g/t); }
+  { let g=0; for(let j=0;j<L.items.length;j++) if(G.st.gone[j]) g++; scene.setCleanProgress(g/L.items.length); }
   const f=ev[0]; const target=f.t==='toBasket'?G.bkEls[f.k]:G.slotEls[f.slot];
   const flight=flyRect(itemHTML(it.type,it.v,it.flip), rect, target);
   if(f.t==='toBasket'){ const c=document.createElement('div'); c.className='check'; c.textContent='✓'; c.style.left=(rect.left+rect.width/2)+'px'; c.style.top=(rect.top+rect.height/2)+'px'; document.body.appendChild(c);
