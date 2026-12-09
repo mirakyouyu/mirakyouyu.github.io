@@ -1325,11 +1325,8 @@
         els[i].style.opacity = (0.35 * local * Math.min(1, dirtRatio * 1.4)).toFixed(3);
       }
 
-      // 全体の明るさともや
-      const bright = 0.90 + cleanProgress * 0.15;
-      const sat = 0.88 + cleanProgress * 0.17;
-      stage.style.filter = `brightness(${bright.toFixed(3)}) saturate(${sat.toFixed(3)})`;
-      hazeEl.style.opacity = (dirtRatio * 0.13).toFixed(3);
+      // 全体の明るさともや（iOS Safari の 60fps 維持のため stage 全体の filter は使わず軽量な haze で表現）
+      hazeEl.style.opacity = (dirtRatio * 0.16).toFixed(3);
       sparkleSvg.style.opacity = cleanProgress > 0.82 ? ((cleanProgress - 0.82) / 0.18).toFixed(3) : '0';
     }
 
@@ -1545,13 +1542,38 @@
       return moved;
     }
 
-    // フルブリード部屋用の純粋な矩形クランプ（横ドラッグで縦に一切ブレない・余白ゼロ）
+    // フルブリード部屋用の横パン専用クランプ（通常時は縦移動ゼロ・画面高さ100%フィット）
     const FB_MIN_X = 40;
     const FB_MAX_X = 1090;
+    const FB_HUD_Y = 258;   // HUD直下に合わせるシーンY座標（窓・ドアがHUD下にすっきり収まる）
+    const FB_BOT_Y = 872;   // 画面下端に合わせるシーンY座標（床を手前いっぱいまで表示）
+    let fbLockedTy = 0;
+
+    function getTopInsetPx() {
+      if (typeof opts.getTopInset === 'function') {
+        const v = Number(opts.getTopInset());
+        if (v > 0) return v;
+      }
+      return opts.topInset || 176;
+    }
+
+    function computeFullBleedFit(w, h) {
+      const ti = getTopInsetPx();
+      const availH = Math.max(240, h - ti);
+      const fitS = availH / (FB_BOT_Y - FB_HUD_Y);
+      const coverS = Math.max(w / (FB_MAX_X - FB_MIN_X), h / SCENE_H, ti / FB_HUD_Y);
+      const baseS = clamp(Math.max(fitS, coverS), 0.05, 20);
+      const ty = clamp(ti - FB_HUD_Y * baseS, h - SCENE_H * baseS, 0);
+      return { baseS, ty };
+    }
+
+    function isYLocked() {
+      return isFullBleed && cam.scale <= (cam.minS || 0) + 0.002;
+    }
+
     function clampFullBleed(w, h) {
       const s = cam.scale;
       const rw = (FB_MAX_X - FB_MIN_X) * s;
-      const rh = SCENE_H * s;
       let hitX = false;
       let hitY = false;
       if (rw <= w) {
@@ -1563,14 +1585,20 @@
         const nTx = clamp(cam.tx, loTx, hiTx);
         if (nTx !== cam.tx) { cam.tx = nTx; hitX = true; }
       }
-      if (rh <= h) {
-        cam.ty = (h - SCENE_H * s) / 2;
+      if (isYLocked()) {
+        cam.ty = fbLockedTy;
         hitY = true;
       } else {
-        const loTy = h - SCENE_H * s;
-        const hiTy = 0;
-        const nTy = clamp(cam.ty, loTy, hiTy);
-        if (nTy !== cam.ty) { cam.ty = nTy; hitY = true; }
+        const rh = SCENE_H * s;
+        if (rh <= h) {
+          cam.ty = (h - rh) / 2;
+          hitY = true;
+        } else {
+          const loTy = h - rh;
+          const hiTy = 0;
+          const nTy = clamp(cam.ty, loTy, hiTy);
+          if (nTy !== cam.ty) { cam.ty = nTy; hitY = true; }
+        }
       }
       return { hitX, hitY };
     }
@@ -1601,16 +1629,15 @@
 
     function centerCamera() {
       const { w, h } = getViewportSize();
-      const ti = opts.topInset || 176;
+      const ti = getTopInsetPx();
       if (isFullBleed) {
-        const coverS = Math.max(w / (FB_MAX_X - FB_MIN_X), h / SCENE_H);
-        const sByW = (w / SCENE_W) * (opts.initialZoom || 2.25);
-        const sByH = (h / SCENE_H) * (opts.initialHeightZoom || 1.18);
-        cam.scale = clamp(Math.max(coverS * 1.02, sByW, sByH), 0.05, 20);
-        cam.minS = Math.max(coverS, cam.scale * (opts.minZoomRatio || 0.90));
-        cam.maxS = cam.scale * (opts.maxZoomRatio || 1.85);
+        const fit = computeFullBleedFit(w, h);
+        cam.scale = fit.baseS;
+        cam.minS = fit.baseS;
+        cam.maxS = fit.baseS * (opts.maxZoomRatio || 1.75);
+        fbLockedTy = fit.ty;
         cam.tx = (w - (FB_MIN_X + FB_MAX_X) * cam.scale) / 2;
-        cam.ty = (h - SCENE_H * cam.scale) * 0.80 + (opts.initialYOffset || 0);
+        cam.ty = fbLockedTy;
         clampCamera();
         applyCamera();
         return;
@@ -1689,9 +1716,9 @@
       const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       const x = Math.floor(p.x / (+imgEl.getAttribute('width') || 100) * c.w);
       const y = Math.floor(p.y / (+imgEl.getAttribute('height') || 100) * c.h);
-      // 指の太さぶん、周囲も少し見る
+      // 指の太さぶん、周囲も少し広めに見る（スマホ親指タップ最適化）
       let best = 0;
-      const r = Math.max(1, Math.round(c.w * 0.03));
+      const r = Math.max(2, Math.round(c.w * 0.055));
       for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) {
         const xx = x + dx, yy = y + dy;
         if (xx < 0 || yy < 0 || xx >= c.w || yy >= c.h) continue;
@@ -1821,14 +1848,15 @@
         const dFromDown = Math.hypot(e.clientX - downX, e.clientY - downY);
         if (dFromDown > maxDist) maxDist = dFromDown;
 
-        if (maxDist >= 10) {
+        if (maxDist >= 12) {
           clearLongPress();
           viewport.classList.add('okt-dragging');
         }
 
-        if (maxDist >= 4) {
+        if (maxDist >= 8) {
+          const yLocked = isYLocked();
           cam.tx += dx;
-          cam.ty += dy;
+          if (!yLocked) cam.ty += dy;
           clampCamera();
           applyCamera();
 
@@ -1836,9 +1864,9 @@
           const dt = Math.max(1, now - lastMoveTime);
           lastMoveTime = now;
           const instVx = dx / dt;
-          const instVy = dy / dt;
+          const instVy = yLocked ? 0 : (dy / dt);
           velX = velX * 0.65 + instVx * 0.35;
-          velY = velY * 0.65 + instVy * 0.35;
+          velY = yLocked ? 0 : (velY * 0.65 + instVy * 0.35);
         }
       } else if (activePointers.size === 2) {
         const m = getPinchMetrics();
@@ -1873,13 +1901,13 @@
 
       if (activePointers.size === 0) {
         const elapsed = performance.now() - downTime;
-        const isTap = e.type === 'pointerup' && !wasPinching && !longPressFired && maxDist < 10 && elapsed < 400;
+        const isTap = e.type === 'pointerup' && !wasPinching && !longPressFired && maxDist < 12 && elapsed < 420;
 
         if (isTap && pressedItemId != null) {
           const tapId = pressedItemId;
           pressedItemId = null;
           onTapItem(tapId);
-        } else if (!wasPinching && maxDist >= 10) {
+        } else if (!wasPinching && maxDist >= 12) {
           // 離す直前に止まっていた場合は慣性なし
           if (performance.now() - lastMoveTime < 90 && Math.hypot(velX, velY) > 0.08) {
             startInertia();
@@ -1913,6 +1941,21 @@
     }
 
     function onResize() {
+      if (isFullBleed) {
+        const { w, h } = getViewportSize();
+        const prevMinS = cam.minS || cam.scale;
+        const wasAtMin = cam.scale <= prevMinS + 0.002;
+        const centerSceneX = (w / 2 - cam.tx) / cam.scale;
+        const fit = computeFullBleedFit(w, h);
+        cam.minS = fit.baseS;
+        cam.maxS = fit.baseS * (opts.maxZoomRatio || 1.75);
+        fbLockedTy = fit.ty;
+        if (wasAtMin || cam.scale < cam.minS) {
+          cam.scale = cam.minS;
+          cam.ty = fbLockedTy;
+        }
+        cam.tx = w / 2 - centerSceneX * cam.scale;
+      }
       clampCamera();
       applyCamera();
     }
@@ -2072,7 +2115,8 @@
       setCleanProgress,
       bounce,
       highlight,
-      panTo(dx, dy) { cam.tx += dx; cam.ty += dy; clampCamera(); applyCamera(); },
+      panTo(dx, dy) { cam.tx += dx; if (!isYLocked()) cam.ty += dy; clampCamera(); applyCamera(); },
+      relayout: onResize,
       getCamera() { return { tx: cam.tx, ty: cam.ty, scale: cam.scale }; },
       renderToCanvas,
       destroy,

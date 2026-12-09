@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6ead6">
 <title>おうちかたづけ（試作v2）</title>
 <style>
 :root{--ink:#4a3a2c;--accent:#e8743b;--bamboo:#e6c27a;--bamboo2:#c99a4a;--paper:#fffaf1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#f6ead6;color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c",sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden;touch-action:none}
+html,body{margin:0;height:100%;height:100dvh;background:#f6ead6;color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;overflow:hidden;touch-action:none}
 button{font-family:inherit;color:inherit}
 .screen{position:fixed;inset:0;display:none}
 .screen.on{display:block}
 /* ホーム */
-#home{overflow-y:auto;text-align:center;padding:env(safe-area-inset-top) 0 40px}
+#home{overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:center;padding:env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom))}
 .title{margin:34px 0 4px;font-size:36px;font-weight:800;letter-spacing:.06em;text-shadow:0 3px 0 #fff}
 .subtitle{font-size:13px;opacity:.65;margin-bottom:20px}
 .rooms{width:min(440px,92vw);margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -124,6 +128,12 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 .bk.locked .keyhole{position:absolute;left:50%;top:calc(40% - 10px);transform:translateX(-50%);width:18px;height:20px;border-radius:5px;background:linear-gradient(#d8e9fc,#a9c6ed);border:2px solid #26487d;box-shadow:0 1.5px 0 #26487d}
 .bk.locked .keyhole:before{content:'';position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#1e355c}
 .bk.locked .keyhole:after{content:'';position:absolute;left:50%;top:8px;margin-left:-2px;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:6px solid #1e355c;width:0}
+/* スマホ親指タップ領域拡張（見た目そのまま44px基準） */
+.gear,.bk .tab,.bk .unlock{position:relative}
+.bk .tab{position:absolute}
+.gear:after{content:'';position:absolute;inset:-6px}
+.bk .tab:after{content:'';position:absolute;inset:-10px -10px -8px}
+.bk .unlock:after{content:'';position:absolute;inset:-8px -10px}
 </style>
 </head>
 <body>
@@ -150,8 +160,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="art_gemini.js?v=k2"></script>
-<script src="room_manifest.js?v=fb1" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=fb1"></script>
+<script src="room_manifest.js?v=m1" onerror="window.OKT_ROOMART=null"></script>
+<script src="scene.js?v=m1"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -270,10 +280,10 @@ function genLevel(scene, r, s, variant){
   const BASE=r===0?0.88:0.80;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
-    // お題：部屋の物から種類を選ぶ。足りなければ他の部屋の物も使う
-    // お題はその部屋の物だけ。カゴ数が種類数より多いときは同じ種類をもう一度使う
-    const own=shuffle(room.items.slice(),rnd);
-    const types=[]; while(types.length<P.baskets) types.push(...shuffle(own.slice(),rnd)); types.length=P.baskets;
+    // お題：場所を問わず全アセットから選ぶ（重複なし・バラエティ豊かに混ぜる）
+    const allKeys = Object.keys(ITEMS).filter(k => ART[k]);
+    const targetPool = shuffle(allKeys.filter(k => k !== 'kamikuzu'), rnd);
+    const types=[]; while(types.length<P.baskets) types.push(...shuffle(targetPool.slice(),rnd)); types.length=P.baskets;
     for(let q=1;q<types.length;q++) if(types[q]===types[q-1]) [types[q],types[(q+2)%types.length]]=[types[(q+2)%types.length],types[q]];
     const specs=types.map(t=>({key:t,name:ITEMS[t].name}));
     const n=specs.length*NEED;
@@ -299,11 +309,11 @@ function genLevel(scene, r, s, variant){
     }
     const W=attempt>=100 ? 0 : P.window + Math.floor(attempt/15);
     for(let k=0;k<seq.length;k++){ const j=Math.min(seq.length-1, k+Math.floor(rnd()*W)); [seq[k],seq[j]]=[seq[j],seq[k]]; }
-    const vCount={};
-    const nextVar=t=>{ const nv=nVar(t); if(vCount[t]==null) vCount[t]=Math.floor(rnd()*nv); return (vCount[t]++)%nv; };
+    const vOrder={}, vIdx={};
+    const nextVar=t=>{ const nv=nVar(t); if(!vOrder[t]){ vOrder[t]=shuffle([...Array(nv).keys()],rnd); vIdx[t]=0; } return vOrder[t][(vIdx[t]++)%nv]; };
     peel.forEach((pos,k)=>{ const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size; });
-    // おとり：お題に出ていない物（他の部屋の物＋日用品）を1種1〜3個。お題の物より下(z小)に置く
-    const pool=shuffle([...DECOYS, ...room.items.filter(k=>!types.includes(k))].filter(k=>ART[k]),rnd);  // おとりは日用品＋その部屋の物だけ
+    // おとり：お題に出ていない全アセット（全部屋＋日用品）からカラフルに配置。お題の物より下(z小)に置く
+    const pool=shuffle(allKeys.filter(k=>!types.includes(k)),rnd);
     const nDecoy=Math.round(n*P.decoyRate/(1-P.decoyRate));
     const dspots=scene.getSpots(nDecoy*2+20, seed+7).slice(); shuffle(dspots,rnd);
     const fpT=items.map(it=>scene.itemFootprint(it));
@@ -376,8 +386,9 @@ function startStage(r,s,variant){ clearLabels();
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
+  const getHudInset = () => { const h=document.querySelector('.hud'); const b=h?h.getBoundingClientRect().bottom:0; return b>80?b:176; };
   const camOpts = r===0
-    ? {initialZoom:2.25, initialHeightZoom:1.18, minZoomRatio:0.90, maxZoomRatio:1.85, initialYOffset:0}
+    ? {getTopInset:getHudInset, maxZoomRatio:1.75}
     : {initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60};
   scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, ...camOpts, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
@@ -390,6 +401,7 @@ function startStage(r,s,variant){ clearLabels();
   scene.setItems(sceneItems(level));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
+  scene.relayout && scene.relayout();
   if (r===0&&s===0) later(()=>toast('カゴの物を探してタップ！ ドラッグで移動'),450);
 }
 
@@ -596,7 +608,7 @@ let adBusy=false;
 function showAd(kind,done){ if(adBusy) return; adBusy=true; const run=G&&G.run; const ov=$('adov'); $('adkind').textContent=kind; let n=5; $('adcnt').textContent=n; ov.classList.add('on'); const iv=setInterval(()=>{n--; $('adcnt').textContent=n; if(n<=0){clearInterval(iv); ov.classList.remove('on'); adBusy=false; if(run && (!G||G.run!==run||G.ended)) return; done&&done(); if(G) afterQueue();}},1000); }
 function openPanel(h){ $('panel').innerHTML=h; $('ov').classList.add('on'); }
 function closePanel(){ $('ov').classList.remove('on','peek'); }
-function showMembers(sp){ const vs=[...Array(Math.min(nVar(sp.key),6)).keys()];
+function showMembers(sp){ const nv=nVar(sp.key), m=Math.min(nv,9); const vs=[...Array(m).keys()].map(i=>Math.floor(i*nv/m));
   openPanel(`<h2>「${sp.name}」のカゴ</h2><p>この物を${NEED}こ集めよう（色や向きはいろいろ）</p><div class="members">${vs.map(v=>`<div>${itemHTML(sp.key,v)}</div>`).join('')}</div><button class="btn main" id="pC">とじる</button>`); $('pC').onclick=closePanel; }
 let bubbleEl=null,bubbleT=null;
 function bubbleAt(el,text,ms=1700){ if(bubbleEl)bubbleEl.remove(); clearTimeout(bubbleT); const r=el.getBoundingClientRect(); bubbleEl=document.createElement('div'); bubbleEl.className='bubble'; bubbleEl.textContent=text; document.body.appendChild(bubbleEl);
@@ -621,6 +633,8 @@ $('gearBtn').onclick=()=>{
   $('dR').onclick=()=>{ $('dR').textContent='もう一度押すと消します'; $('dR').onclick=()=>{localStorage.removeItem(LK); prog={cleared:{},clears:0}; saveProg(); closePanel(); renderHome();}; };
   $('dC').onclick=closePanel; },1200);}; t.onpointerup=t.onpointerleave=()=>clearTimeout(tm); })();
 document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('pointerdown',()=>{ if(soundOn) ac(); },{passive:true});
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AC && AC.state==='suspended') AC.resume(); });
 renderHome();
 // 確認用: ?stage=部屋,面[,タップ数] & ?pan=left|right
 (()=>{ const sp=new URLSearchParams(location.search), q=sp.get('stage'); if(!q) return; const [r,s,n]=q.split(',').map(Number); soundOn=false; startStage(r,s,0);
