@@ -841,14 +841,78 @@ function onAdSlot(){ if(!G||G.ended||G.adSlots>=AD_SLOTS) return; showAd('ごほ
 function onFill(k){
   if(!G||G.ended||G.busy>0||G.locks>0) return;
   const a0=G.st.active[k]; if(!a0||a0==='L') return; const spec0=a0.spec;
-  showAd('ごほうび広告：補充', ()=>{
-    const a=G.st.active[k]; if(!a||a==='L'||a.spec!==spec0) return; const type=G.level.specs[a.spec].key;
-    let i=G.level.items.findIndex((it,j)=>!G.st.gone[j]&&it.type===type&&tappable(G.level,G.st,j));
-    if(i<0) i=G.level.items.findIndex((it,j)=>!G.st.gone[j]&&it.type===type);
-    if(i<0) return;
+  showAd('ごほうび広告：カゴを全補充', ()=>{
+    const a=G.st.active[k]; if(!a||a==='L'||a.spec!==spec0) return;
+    const L=G.level, nd=L.need||NEED, rem=nd-a.got;
+    if(rem<=0) return;
+    const type=L.specs[a.spec].key;
+    // 画面内＆取れる物を優先しつつ、残りの必要数ぶんをすべて集める
+    const cands=[];
+    for(let j=0;j<L.items.length;j++){
+      if(!G.st.gone[j] && L.items[j].type===type){
+        const rc=scene.itemRect(j);
+        const onScr=rc.width>0 && rc.right>0 && rc.left<innerWidth && rc.bottom>0 && rc.top<innerHeight;
+        cands.push({j, pri:(onScr?2:0)+(tappable(L,G.st,j)?1:0)});
+      }
+    }
+    cands.sort((x,y)=>y.pri-x.pri);
+    const picks=cands.slice(0,rem).map(c=>c.j);
+    if(!picks.length) return;
+
     G.rewards++;
-    const ev=[]; G.st.gone[i]=1; ev.push({t:'toBasket',i,k}); fillSlot(G.level,G.st,k,ev);
-    launch(i, ev);
+    const tailEv=[];
+    picks.forEach(j=>{ G.st.gone[j]=1; fillSlot(L,G.st,k,tailEv); });
+
+    const run=G.run;
+    const scaleNotes=[523.25,587.33,659.25,698.46,783.99,880.0,987.77,1046.5];
+    enqueue(async ()=>{
+      if(!G||G.run!==run) return;
+      G.locks=(G.locks||0)+1;
+      try{
+        const target=G.bkEls[k];
+        let doneCnt=0;
+        await Promise.all(picks.map((id,idx)=>wait(idx*95).then(()=>{
+          if(!G||G.run!==run) return;
+          const it=L.items[id];
+          let rc=scene.removeItem(id);
+          const offLeft=rc.right<0, offRight=rc.left>innerWidth;
+          const onScr=!offLeft && !offRight && rc.width>0;
+          if(!onScr){
+            const sz=Math.max(54, Math.min(84, rc.width||68));
+            const sx=offLeft ? -sz*0.5 : (offRight ? innerWidth-sz*0.5 : innerWidth*0.5-sz*0.5);
+            const sy=Math.max(220, Math.min(innerHeight-110, rc.top||innerHeight*0.55));
+            rc={left:sx,top:sy,width:sz,height:sz,right:sx+sz,bottom:sy+sz};
+          } else {
+            const c=document.createElement('div'); c.className='check'; c.textContent='✓';
+            c.style.left=(rc.left+rc.width/2)+'px'; c.style.top=(rc.top+rc.height/2)+'px';
+            document.body.appendChild(c);
+            c.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.3},{transform:'translate(-50%,-75%) scale(1)',opacity:0}],{duration:420}).finished.catch(()=>{}).finally(()=>c.remove());
+          }
+          // 吸い込み開始：音階上昇＋軽快な振動
+          SFX[ITEMS[it.type].mat]();
+          tone(scaleNotes[idx%scaleNotes.length], .11, 'triangle', .18);
+          buzz(12);
+          { let g=0; for(let q=0;q<L.items.length;q++) if(G.st.gone[q]) g++; scene.setCleanProgress(g/L.items.length); }
+
+          return flyRect(itemHTML(it.type,it.v,it.flip), rc, target, 420, onScr, it.rot||0).then(()=>{
+            if(!G||G.run!==run) return;
+            doneCnt++;
+            if(G.view.active[k] && G.view.active[k]!=='L'){
+              G.view.active[k].got++;
+              paintBasket(k,'pop');
+            }
+            tone(scaleNotes[Math.min(scaleNotes.length-1, doneCnt)]*1.25, .10, 'sine', .16);
+            buzz(18);
+            sparkles(G.bkEls[k], 6);
+          });
+        })));
+        if(!G||G.run!==run) return;
+        await wait(60);
+        if(tailEv.length) await applyEvents(tailEv);
+      } finally {
+        if(G&&G.run===run) G.locks=Math.max(0,(G.locks||1)-1);
+      }
+    }, tailEv);
   });
 }
 
