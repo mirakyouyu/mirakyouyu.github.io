@@ -23,16 +23,15 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
   let tier = 0, elapsedMs = 0, nextNibble = 5;
   const bobPos = new THREE.Vector3(brookCenterX(0.45), -0.10, 0.45);
   const tipWorld = new THREE.Vector3();
-  const lineCurvePts = 14;
+  const lineCurvePts = 8;
 
   return {
-    // 12fps・画素比1.15でなめらかさと電池へのやさしさを両立
-    profile: { mode: 'capped', fps: 12, maxDpr: 1.15 },
+    // 10fps・画素比1.1で軽快さと電池へのやさしさを両立
+    profile: { mode: 'capped', fps: 10, maxDpr: 1.1 },
     init(ctx) {
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
       const spot = spotById(spotId);
-      scene.environment = skyEnvironment(ctx.renderer, spot.visual.sky, spot.visual.ground);
 
       if (spotId === 'brook') {
         satoyama = createSatoyamaWorld(scene, ctx.renderer, { includePierProps: true });
@@ -40,6 +39,7 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
         camera.lookAt(0.05, 0.55, -4.4);
       } else {
         // ほかの釣り場でも各ステージの景色を出して昼→夕暮れ→夜を演出
+        scene.environment = skyEnvironment(ctx.renderer, spot.visual.sky, spot.visual.ground);
         scene.background = new THREE.Color(spot.visual.sky);
         scene.fog = new THREE.Fog(spot.visual.sky, 10, 26);
         scene.add(new THREE.HemisphereLight('#e4f4ff', '#6a7a68', 1.0));
@@ -57,7 +57,7 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       const tempBob = P.bobber({ glow: true });
       tempBob.scale.setScalar(1.1);
       bobGroup.add(tempBob);
-      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb', {
+      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb?v=2', {
         position: [0, 0.04, 0],
         scale: 1.0,
         castShadow: true,
@@ -66,9 +66,10 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       });
       scene.add(bobGroup);
 
-      // 夜に浮きの先端がほわっと水面に映る小さな光
+      // 夜に浮きの先端がほわっと水面に映る小さな光(昼はOFF)
       bobGlow = new THREE.PointLight('#d8ff88', 0, 2.8, 1.8);
       bobGlow.position.set(bobPos.x, bobPos.y + 0.45, bobPos.z);
+      bobGlow.visible = false;
       scene.add(bobGlow);
 
       // 手前右下から伸びる可愛いおもちゃ調の釣り竿＆金色リール
@@ -80,9 +81,9 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       rodGroup.add(tempRod);
       // 竿先アンカー(rod_toy.glb の実測先端座標に完全一致させ、しなりと連動させる)
       tipAnchor = new THREE.Object3D();
-      tipAnchor.position.set(-0.737, 2.542, -2.302);
+      tipAnchor.position.set(-0.72, 2.543, -2.304);
       rodGroup.add(tipAnchor);
-      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb', {
+      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb?v=2', {
         position: [0, 0, 0],
         rotation: [0, 0, 0],
         scale: 1.0,
@@ -125,7 +126,10 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       elapsedMs = ms;
       const p = todFromMs(ms);
       satoyama?.setTimeOfDay(p);
-      if (bobGlow) bobGlow.intensity = Math.max(0, (p - 0.42) / 0.58) * 1.9;
+      if (bobGlow) {
+        bobGlow.intensity = Math.max(0, (p - 0.42) / 0.58) * 1.9;
+        bobGlow.visible = bobGlow.intensity > 0.02;
+      }
     },
     update(dt, t) {
       satoyama?.update(t);

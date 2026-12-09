@@ -41,7 +41,7 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
   const clampZ = (z) => Math.max(-1.6, Math.min(9.2, z));
 
   const ctrl = {
-    profile: { mode: 'capped', fps: 24, maxDpr: 1.5 },
+    profile: { mode: 'capped', fps: 20, maxDpr: 1.25 },
     init() {
       scene = new THREE.Scene();
       scene.background = new THREE.Color('#69c8db');
@@ -49,22 +49,20 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
       addLights(scene, { ground: '#3c98b0' });
 
-      // 広々としたエメラルドブルーの海
+      // 広々としたエメラルドブルーの海(軽量な光沢素材)
       const sea = new THREE.Mesh(
         geo('worldMapSea', () => { const p = new THREE.PlaneGeometry(60, 60); p.rotateX(-Math.PI / 2); return p; }),
-        new THREE.MeshStandardMaterial({ color: '#58c0d4', roughness: 0.25, metalness: 0.02 }),
+        new THREE.MeshPhongMaterial({ color: '#58c0d4', shininess: 32, specular: '#c8f4ff' }),
       );
       sea.position.set(0, -0.04, 3);
-      sea.receiveShadow = true;
       scene.add(sea);
 
-      // ひと続きミニチュア島(基準絵→Tripo→Blender)
-      mountGlbAsset(scene, './assets/models/stages/world_map.glb', {
+      // ひと続きミニチュア島(基準絵→Tripo→Blender・軽量版)
+      mountGlbAsset(scene, './assets/models/stages/world_map.glb?v=2', {
         position: [0, 0, 0.4],
         scale: 1.0,
-        castShadow: true,
-        receiveShadow: true,
-        roughness: 0.66,
+        castShadow: false,
+        receiveShadow: false,
         onReady: () => stage3d.requestRender(),
       });
 
@@ -76,8 +74,8 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       scene.add(boat);
 
       // 島のまわりを浮かぶふわふわの雲
-      const cldMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
-      const cldGeo = new THREE.SphereGeometry(1, 14, 10);
+      const cldMat = lambert('#ffffff');
+      const cldGeo = geo('mapCloudBall', () => new THREE.SphereGeometry(1, 10, 8));
       for (const [x, y, z, s] of [[-3.4, 5.2, -3.5, 0.72], [3.2, 5.8, -2.8, 0.85], [0.4, 6.2, -5.2, 0.65]]) {
         const cg = new THREE.Group();
         for (const [ox, oy, oz, r] of [[0, 0, 0, 1], [-0.8, -0.2, 0, 0.7], [0.8, -0.18, 0, 0.72]]) {

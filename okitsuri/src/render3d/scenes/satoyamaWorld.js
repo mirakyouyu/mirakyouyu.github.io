@@ -15,84 +15,81 @@ export function brookHalfWidth(z) {
   return 1.85 + Math.sin(z * 0.21) * 0.25 - Math.max(0, (-z - 12) * 0.025);
 }
 
-// 連続地形(草地＋砂の川岸＋川底)を1枚のなめらかなメッシュで生成(切れ目なし)
+// 連続地形(草地＋砂の川岸＋川底)を1枚の軽量メッシュで生成しキャッシュ(画面切替を瞬時に)
 function buildSatoyamaTerrain() {
-  const w = 52, d = 60, segX = 76, segZ = 84;
-  const g = new THREE.PlaneGeometry(w, d, segX, segZ);
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, 0, -18);
+  const g = geo('satoyamaTerrainV2', () => {
+    const w = 52, d = 60, segX = 36, segZ = 42;
+    const plane = new THREE.PlaneGeometry(w, d, segX, segZ);
+    plane.rotateX(-Math.PI / 2);
+    plane.translate(0, 0, -18);
 
-  const pos = g.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const cGrassA = new THREE.Color('#84c864');
-  const cGrassB = new THREE.Color('#6fb454');
-  const cBank = new THREE.Color('#e2c896');
-  const cBed = new THREE.Color('#6ca8b4');
-  const cPath = new THREE.Color('#dfbe88');
-  const tmp = new THREE.Color();
+    const pos = plane.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const cGrassA = new THREE.Color('#84c864');
+    const cGrassB = new THREE.Color('#6fb454');
+    const cBank = new THREE.Color('#e2c896');
+    const cBed = new THREE.Color('#6ca8b4');
+    const cPath = new THREE.Color('#dfbe88');
+    const tmp = new THREE.Color();
 
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    const cx = brookCenterX(z);
-    const hw = brookHalfWidth(z);
-    const dist = Math.abs(x - cx);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const cx = brookCenterX(z);
+      const hw = brookHalfWidth(z);
+      const dist = Math.abs(x - cx);
 
-    // 川のくぼみ(岸辺から川底へ丸くなめらかに下がる)
-    let y = 0;
-    let isBed = 0, isBank = 0;
-    if (dist < hw) {
-      const k = dist / hw; // 0=中央, 1=岸の縁
-      y = -0.68 * (1 - k * k * k);
-      isBed = 1 - Math.pow(k, 2.2);
-      isBank = Math.pow(k, 2.2);
-    } else if (dist < hw + 0.72) {
-      const k = (dist - hw) / 0.72;
-      const s = k * k * (3 - 2 * k);
-      y = s * 0.34;
-      isBank = 1 - s;
-    } else {
-      y = 0.34;
-      // 岸から離れるほど穏やかな里山のうねり
-      const side = Math.min(1, (dist - hw - 0.72) / 10);
-      y += side * (0.55 + Math.sin(x * 0.16 + 0.5) * 0.45 + Math.cos(z * 0.13) * 0.35);
+      let y = 0;
+      let isBed = 0, isBank = 0;
+      if (dist < hw) {
+        const k = dist / hw;
+        y = -0.68 * (1 - k * k * k);
+        isBed = 1 - Math.pow(k, 2.2);
+        isBank = Math.pow(k, 2.2);
+      } else if (dist < hw + 0.72) {
+        const k = (dist - hw) / 0.72;
+        const s = k * k * (3 - 2 * k);
+        y = s * 0.34;
+        isBank = 1 - s;
+      } else {
+        y = 0.34;
+        const side = Math.min(1, (dist - hw - 0.72) / 10);
+        y += side * (0.55 + Math.sin(x * 0.16 + 0.5) * 0.45 + Math.cos(z * 0.13) * 0.35);
+      }
+
+      if (z < -15) {
+        const hk = Math.min(1, (-15 - z) / 26);
+        const hill = (2.6 + Math.sin(x * 0.18 + 1.2) * 1.45 + Math.cos(x * 0.09 - 0.7) * 1.2) * hk * hk;
+        y += hill * (dist < hw + 1.2 ? 0.55 : 1.0);
+      }
+
+      const houseD = Math.hypot((x - 4.5) / 2.8, (z + 9.4) / 2.6);
+      if (houseD < 1.3 && dist > hw + 0.6) {
+        const fk = Math.max(0, 1 - houseD / 1.3);
+        y = y * (1 - fk * 0.75) + 0.42 * (fk * 0.75);
+      }
+
+      pos.setY(i, y);
+
+      const patch = 0.5 + 0.5 * Math.sin(x * 0.38 + z * 0.27);
+      tmp.copy(cGrassA).lerp(cGrassB, patch * 0.55);
+      if (isBed > 0.01) tmp.lerp(cBed, isBed);
+      if (isBank > 0.01) tmp.lerp(cBank, isBank * 0.92);
+      const pathD = Math.abs((z + 5.8) - (x - 1.4) * -0.95);
+      if (x > 1.2 && x < 4.8 && z > -9.2 && z < -5.2 && pathD < 0.72 && dist > hw + 0.35) {
+        const pk = 1 - pathD / 0.72;
+        tmp.lerp(cPath, pk * 0.8);
+      }
+
+      col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
     }
 
-    // 奥(z < -16)でなだらかな里山の丘が地平線まで盛り上がる
-    if (z < -15) {
-      const hk = Math.min(1, (-15 - z) / 26);
-      const hill = (2.6 + Math.sin(x * 0.18 + 1.2) * 1.45 + Math.cos(x * 0.09 - 0.7) * 1.2) * hk * hk;
-      // 川筋の奥も自然に丘の裏へ消える
-      y += hill * (dist < hw + 1.2 ? 0.55 : 1.0);
-    }
+    plane.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    plane.computeVertexNormals();
+    return plane;
+  });
 
-    // 民家のまわり(x: 2.8..6.8, z: -12..-7)を少し平らに整える
-    const houseD = Math.hypot((x - 4.5) / 2.8, (z + 9.4) / 2.6);
-    if (houseD < 1.3 && dist > hw + 0.6) {
-      const fk = Math.max(0, 1 - houseD / 1.3);
-      y = y * (1 - fk * 0.75) + 0.42 * (fk * 0.75);
-    }
-
-    pos.setY(i, y);
-
-    // 頂点カラー(おもちゃ調の明るい芝生＋砂岸＋民家への小道)
-    const patch = 0.5 + 0.5 * Math.sin(x * 0.38 + z * 0.27);
-    tmp.copy(cGrassA).lerp(cGrassB, patch * 0.55);
-    if (isBed > 0.01) tmp.lerp(cBed, isBed);
-    if (isBank > 0.01) tmp.lerp(cBank, isBank * 0.92);
-    // 橋から民家への土の小道
-    const pathD = Math.abs((z + 5.8) - (x - 1.4) * -0.95);
-    if (x > 1.2 && x < 4.8 && z > -9.2 && z < -5.2 && pathD < 0.72 && dist > hw + 0.35) {
-      const pk = 1 - pathD / 0.72;
-      tmp.lerp(cPath, pk * 0.8);
-    }
-
-    col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
-  }
-
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.0 });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
   return mesh;
@@ -115,40 +112,43 @@ function buildFarHills() {
   return { group: g, mat };
 }
 
-// 動くきらめき水面(小川に沿って手前から奥へ敷く)
+// 動くきらめき水面(軽量な静的メッシュ＋流れる光の筋。毎フレームの頂点法線再計算なし)
 function buildBrookWater() {
-  const g = new THREE.PlaneGeometry(14, 52, 26, 72);
-  g.rotateX(-Math.PI / 2);
-  g.translate(0, -0.14, -15);
-  const pos = g.attributes.position;
-  // 中心を小川に沿って少し寄せる
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i);
-    pos.setX(i, pos.getX(i) * 0.55 + brookCenterX(z));
-  }
-  const baseY = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) baseY[i] = pos.getY(i);
+  const g = geo('satoyamaBrookWaterV2', () => {
+    const plane = new THREE.PlaneGeometry(14, 52, 10, 22);
+    plane.rotateX(-Math.PI / 2);
+    plane.translate(0, -0.14, -15);
+    const pos = plane.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      pos.setX(i, pos.getX(i) * 0.55 + brookCenterX(z));
+    }
+    plane.computeVertexNormals();
+    return plane;
+  });
 
-  const mat = new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshPhongMaterial({
     color: '#52bfd6',
-    roughness: 0.14,
-    metalness: 0.06,
+    specular: '#d8f6ff',
+    shininess: 48,
     transparent: true,
     opacity: 0.86,
-    envMapIntensity: 0.8,
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
 
   // 水面をゆっくり流れる光の筋
   const sparkles = new THREE.Group();
-  const sGeo = new THREE.PlaneGeometry(0.36, 0.06);
-  sGeo.rotateX(-Math.PI / 2);
+  const sGeo = geo('brookSparkleStrip', () => {
+    const p = new THREE.PlaneGeometry(0.36, 0.06);
+    p.rotateX(-Math.PI / 2);
+    return p;
+  });
   const sMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false });
   const strips = [];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 16; i++) {
     const m = new THREE.Mesh(sGeo, sMat);
-    const z0 = -18 + (i / 24) * 23;
+    const z0 = -18 + (i / 16) * 23;
     const off = Math.sin(i * 4.7) * 0.85;
     m.scale.set(0.6 + (i % 3) * 0.35, 1, 0.8 + (i % 2) * 0.4);
     m.renderOrder = 2;
@@ -158,12 +158,7 @@ function buildBrookWater() {
   }
 
   const update = (t) => {
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      pos.setY(i, baseY[i] + Math.sin(z * 1.1 - t * 1.35 + x * 0.5) * 0.022 + Math.cos(x * 1.4 + t * 0.85) * 0.012);
-    }
-    pos.needsUpdate = true;
-    g.computeVertexNormals();
+    mesh.position.y = Math.sin(t * 1.3) * 0.008;
     for (const s of strips) {
       let z = s.userData.z0 + ((t * 0.42) % 23);
       if (z > 5.0) z -= 23;
@@ -177,17 +172,17 @@ function buildBrookWater() {
 // 手前の木の桟橋(ランタン・バケツ・釣り竿の土台)
 function buildForegroundPier() {
   const g = new THREE.Group();
-  const woodA = new THREE.MeshStandardMaterial({ color: '#c48a58', roughness: 0.78 });
-  const woodB = new THREE.MeshStandardMaterial({ color: '#b87d4c', roughness: 0.80 });
-  const postMat = new THREE.MeshStandardMaterial({ color: '#a86e42', roughness: 0.82 });
-  const plankGeo = new THREE.BoxGeometry(3.8, 0.14, 0.42);
+  const woodA = lambert('#c48a58');
+  const woodB = lambert('#b87d4c');
+  const postMat = lambert('#a86e42');
+  const plankGeo = geo('pierPlank', () => new THREE.BoxGeometry(3.8, 0.14, 0.42));
   for (let i = 0; i < 5; i++) {
     const p = new THREE.Mesh(plankGeo, i % 2 ? woodA : woodB);
     p.position.set(0, 0.42, 3.45 + i * 0.46);
     p.castShadow = true; p.receiveShadow = true;
     g.add(p);
   }
-  const postGeo = new THREE.CylinderGeometry(0.18, 0.2, 1.35, 14);
+  const postGeo = geo('pierPost', () => new THREE.CylinderGeometry(0.18, 0.2, 1.35, 10));
   for (const x of [-1.72, 1.72]) {
     for (const z of [3.42, 5.1]) {
       const post = new THREE.Mesh(postGeo, postMat);
@@ -202,8 +197,8 @@ function buildForegroundPier() {
 // ふわふわの丸いおもちゃ雲(昼・夕暮れに浮かぶ)
 function buildClayClouds() {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, metalness: 0 });
-  const cGeo = new THREE.SphereGeometry(1, 16, 12);
+  const mat = new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  const cGeo = geo('clayCloudBall', () => new THREE.SphereGeometry(1, 10, 8));
   const defs = [
     [-7.5, 10.5, -24, 1.8], [5.8, 12.2, -28, 2.2], [1.2, 8.8, -32, 1.3], [11.5, 9.6, -26, 1.5],
   ];
@@ -285,15 +280,15 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   const fog = new THREE.Fog('#c6ecf2', 18, 56);
   scene.fog = fog;
 
-  const hemi = new THREE.HemisphereLight('#eaf8ff', '#8ea868', 1.1);
+  const hemi = new THREE.HemisphereLight('#eaf8ff', '#8ea868', 1.15);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff4dc', 2.0);
+  const sun = new THREE.DirectionalLight('#fff4dc', 1.65);
   sun.position.set(-7, 13, 6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 2, far: 40 });
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.mapSize.set(512, 512);
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 2, far: 38 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.04;
   scene.add(sun);
 
   // 地形・奥の山・水面・手前の桟橋
@@ -309,14 +304,14 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   // 新立体アセット群(太鼓橋・民家・桟橋のランタン＆バケツ)
   const bridgeZ = -5.6;
   const bridgeX = brookCenterX(bridgeZ);
-  mountGlbAsset(root, './assets/models/props/bridge_arch.glb', {
+  mountGlbAsset(root, './assets/models/props/bridge_arch.glb?v=2', {
     position: [bridgeX, 0.24, bridgeZ],
     rotation: [0, 0.12, 0],
     scale: 1.0,
     onReady: () => { renderer.shadowMap.needsUpdate = true; requestRender(); },
   });
 
-  mountGlbAsset(root, './assets/models/props/house_satoyama.glb', {
+  mountGlbAsset(root, './assets/models/props/house_satoyama.glb?v=2', {
     position: [4.4, 0.38, -9.5],
     rotation: [0, -0.45, 0],
     scale: 1.0,
@@ -324,7 +319,7 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   });
 
   if (includePierProps) {
-    mountGlbAsset(root, './assets/models/props/pier_props.glb', {
+    mountGlbAsset(root, './assets/models/props/pier_props.glb?v=2', {
       position: [-1.18, 0.49, 3.62],
       rotation: [0, 0.25, 0],
       scale: 1.0,
@@ -332,13 +327,15 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     });
   }
 
-  // 桟橋ランタン＆民家の窓明かり(夕暮れ〜夜にぽっと灯る!)
+  // 桟橋ランタン＆民家の窓明かり(夕暮れ〜夜だけONにして昼の描画負荷を削減)
   const lanternLight = new THREE.PointLight('#ffb95a', 0, 7.5, 1.5);
   lanternLight.position.set(-1.35, 1.05, 3.65);
+  lanternLight.visible = false;
   root.add(lanternLight);
 
   const houseLight = new THREE.PointLight('#ffd07a', 0, 9.0, 1.4);
   houseLight.position.set(3.9, 1.35, -8.4);
+  houseLight.visible = false;
   root.add(houseLight);
 
   // おもちゃ風の丸い木・川辺の岩・色とりどりの野花
@@ -349,12 +346,13 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     [-2.5, -14.8, 2.8, '#4e9246', true], [-8.8, -17.5, 2.5, '#58a048', false],
     [9.2, -16.2, 2.8, '#4a8c44', true],
   ];
-  for (const [x, z, h, c, pine] of treeDefs) {
+  treeDefs.forEach(([x, z, h, c, pine], idx) => {
     const t = pine ? P.softPine({ h, color: c }) : P.softTree({ h, color: c });
     t.position.set(x, 0.34, z);
-    t.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const cast = idx < 4;
+    t.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = false; } });
     root.add(t);
-  }
+  });
 
   // 川岸の丸い石
   const rockDefs = [
@@ -364,7 +362,6 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   for (const [x, y, z, s] of rockDefs) {
     const r = P.softRock({ s, color: '#9ca4a8' });
     r.position.set(brookCenterX(z) + (x > 0 ? brookHalfWidth(z) + 0.12 : -brookHalfWidth(z) - 0.12), y, z);
-    r.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     root.add(r);
   }
 
@@ -420,22 +417,27 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     blend(cDayCld, cSetCld, cNgtCld, clouds.mat.color);
 
     // 太陽の高さと明るさ
-    sun.intensity = isSunset ? 2.0 - k * 0.45 : 1.55 - k * 1.0;
+    sun.intensity = isSunset ? 1.65 - k * 0.35 : 1.3 - k * 0.85;
     sun.position.set(-7 + p * 5, isSunset ? 13 - k * 8.5 : 4.5 + k * 5.5, isSunset ? 6 - k * 20 : -14);
-    hemi.intensity = isSunset ? 1.1 - k * 0.25 : 0.85 - k * 0.48;
+    hemi.intensity = isSunset ? 1.15 - k * 0.25 : 0.9 - k * 0.5;
     hemi.color.copy(t2);
 
     // 夕陽の太陽ディスク(p=0.5前後で最大)
     const sunsetPeak = Math.max(0, 1 - Math.abs(p - 0.5) / 0.28);
     night.sunDiscMat.opacity = sunsetPeak * 0.85;
+    night.sunDisc.visible = sunsetPeak > 0.02;
     night.sunDisc.position.y = 3.2 + (1 - Math.min(1, p * 2)) * 4.5;
 
     // 星空・ホタル・ランタン＆民家の窓灯り
     const nightK = Math.max(0, (p - 0.45) / 0.55);
     night.starMat.opacity = nightK * 0.9;
+    night.stars.visible = nightK > 0.02;
     night.fMat.opacity = nightK * 0.92;
+    night.fGroup.visible = nightK > 0.02;
     lanternLight.intensity = Math.max(0, (p - 0.35) / 0.65) * 3.8;
+    lanternLight.visible = lanternLight.intensity > 0.02;
     houseLight.intensity = Math.max(0, (p - 0.35) / 0.65) * 3.2;
+    houseLight.visible = houseLight.intensity > 0.02;
     clouds.group.visible = p < 0.88;
     brook.sMat.opacity = isSunset ? 0.42 - k * 0.1 : 0.32 - k * 0.16;
   }
@@ -443,15 +445,16 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
 
   function update(t) {
     brook.update(t);
-    for (const c of clouds.clouds) {
-      c.position.x = c.userData.x0 + Math.sin(t * 0.05 + c.userData.s) * 1.4;
+    if (clouds.group.visible) {
+      for (const c of clouds.clouds) {
+        c.position.x = c.userData.x0 + Math.sin(t * 0.05 + c.userData.s) * 1.4;
+      }
     }
-    if (lanternLight.intensity > 0.05) {
-      lanternLight.intensity *= 1; // ゆらぎは基準値へ別加算
+    if (lanternLight.visible) {
       const flick = Math.sin(t * 6.5) * 0.12 + Math.sin(t * 11.3) * 0.08;
       lanternLight.intensity = Math.max(0, (currentTod - 0.35) / 0.65) * (3.8 + flick);
     }
-    if (night.fMat.opacity > 0.05) {
+    if (night.fGroup.visible) {
       for (const f of night.fireflies) {
         const d = f.userData;
         f.position.set(

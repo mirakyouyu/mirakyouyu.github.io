@@ -4,6 +4,7 @@ import { spotById } from '../../data/spots.js';
 import { island, ISLAND } from '../builders/islandBuilder.js';
 import { fishShadow, skyEnvironment } from '../builders/worldBuilder.js';
 import { createSatoyamaWorld, brookCenterX } from './satoyamaWorld.js';
+import { loadGlbAsset } from '../glbProp.js';
 import { getGeneration } from '../stage3d.js';
 
 const bgCache = new Map();
@@ -27,13 +28,15 @@ export function createHomeScene({ spotId = 'brook' } = {}) {
     let scene, camera, satoyama, shadows = [];
     const look = new THREE.Vector3(0.15, 0.85, -4.6);
     return {
-      profile: { mode: 'capped', fps: 30, maxDpr: 1.5 },
+      profile: { mode: 'capped', fps: 24, maxDpr: 1.25 },
       init(ctx) {
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(44, 1, 0.2, 120);
-        scene.environment = skyEnvironment(ctx.renderer, '#9fd3e8', '#7cb85a');
         satoyama = createSatoyamaWorld(scene, ctx.renderer, { includePierProps: true });
         satoyama.setTimeOfDay(0);
+        // 釣り中画面へすぐ移れるよう竿と浮きを裏で先読み
+        loadGlbAsset('./assets/models/props/rod_toy.glb?v=2').catch(() => {});
+        loadGlbAsset('./assets/models/props/bobber_toy.glb?v=2').catch(() => {});
         for (let i = 0; i < 2; i++) {
           const s = fishShadow(0.55 + i * 0.25, (i % 2 ? -1 : 1) * 0.38, -0.22);
           s.userData.c = [brookCenterX(-1.2 - i * 2.1), -1.2 - i * 2.1];
