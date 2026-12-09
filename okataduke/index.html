@@ -315,8 +315,8 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="items.js?v=k4"></script>
 <script src="art_manifest.js" onerror="window.OKT_ART={}"></script>
 <script src="art_stage1.js?v=2d2"></script>
-<script src="art_gemini.js?v=k3"></script>
-<script src="levels.js?v=2" onerror="window.OKT_LEVELS={}"></script>
+<script src="art_gemini.js?v=k4"></script>
+<script src="levels.js?v=3" onerror="window.OKT_LEVELS={}"></script>
 <script src="room_manifest.js?v=m6" onerror="window.OKT_ROOMART=null"></script>
 <script src="scene.js?v=m6"></script>
 <script>
@@ -508,8 +508,10 @@ function genLevel(scene, lv){
     for(let k=0;k<seq.length;k++){ const j=Math.min(seq.length-1, k+Math.floor(rnd()*W)); [seq[k],seq[j]]=[seq[j],seq[k]]; }
     const vOrder={}, vIdx={};
     const nextVar=t=>{ const nv=nVar(t); if(!vOrder[t]){ vOrder[t]=shuffle([...Array(nv).keys()],rnd); vIdx[t]=0; } return vOrder[t][(vIdx[t]++)%nv]; };
+    const FLAT_ROT_KEYS = new Set(['enpitsu','hashi','kagi','kamikuzu','haburashi','kushi','sentaku','tebukuro','kutsushita','mask','otama']);
     peel.forEach((pos,k)=>{
       const it=items[pos]; it.type=seq[k]; it.v=nextVar(it.type); it.flip=rnd()<0.5?1:0; it.size*=ITEMS[it.type].size;
+      it.rot = FLAT_ROT_KEYS.has(it.type) ? (rnd()*10-5) : 0;
       // 画面4端（左右端・HUD直下・下端）に見切れる大型アイテムは安全な内側スポットへ移動
       if(scene.isItemInSafeArea && !scene.isItemInSafeArea(it)){
         if(it._c){ it.gx=it._c.gx; it.gy=it._c.gy; }
