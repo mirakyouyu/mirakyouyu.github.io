@@ -1,7 +1,7 @@
-// 物の定義（全60お題・おとりなし）。room は主に出る部屋（'all' はどの部屋でも出る共通お題）
-// ima(居間)・senmen(洗面所) は部屋の絵ができるまで共通お題として全部屋で出題可
+// 物の定義（わかりやすい54お題を有効化・曖昧な6お題は disabled:true で除外）
+// room は主に出る部屋（'all' はどの部屋でも出る共通お題）
 window.OKT_ITEMS = {
-  // 玄関（11種）
+  // 玄関（10種）
   kutsu:     {name:'くつ',             mat:'rubber',  size:1.02, room:'genkan',    variants:[0,150,260]},
   sandal:    {name:'サンダル',         mat:'rubber',  size:1.02, room:'genkan',    variants:[0,90,200]},
   nagagutsu: {name:'長ぐつ',           mat:'rubber',  size:1.08, room:'genkan',    variants:[0,120,300]},
@@ -12,41 +12,41 @@ window.OKT_ITEMS = {
   boushi:    {name:'ぼうし',           mat:'cloth',   size:1.02, room:'genkan',    variants:[0,120,210]},
   mask:      {name:'マスク',           mat:'cloth',   size:0.84, room:'genkan',    variants:[0,180]},
   tebukuro:  {name:'手ぶくろ',         mat:'cloth',   size:0.88, room:'genkan'},
-  kutsukea:  {name:'くつの手入れ',     mat:'wood',    size:0.88, room:'genkan'},
-  // 台所（12種）
+  kutsukea:  {name:'くつの手入れ',     mat:'wood',    size:0.88, room:'genkan',    disabled:true},
+  // 台所（9種）
   owan:      {name:'おわん・どんぶり', mat:'wood',    size:0.72, room:'daidokoro', variants:[0,30]},
   hashi:     {name:'はし・スプーン',   mat:'wood',    size:0.72, room:'daidokoro', variants:[0,180,320]},
   mug:       {name:'コップ',           mat:'ceramic', size:0.72, room:'daidokoro', variants:[0,140,250]},
-  otama:     {name:'調理道具',         mat:'metal',   size:1.00, room:'daidokoro', variants:[0]},
+  otama:     {name:'料理の道具',       mat:'metal',   size:1.00, room:'daidokoro', variants:[0]},
   shoyu:     {name:'調味料',           mat:'plastic', size:0.72, room:'daidokoro', variants:[0]},
-  tupper:    {name:'保存容器',         mat:'plastic', size:1.00, room:'daidokoro', variants:[0,120,300]},
-  fukin:     {name:'キッチンの布',     mat:'cloth',   size:1.00, room:'daidokoro', variants:[0,160,280]},
+  tupper:    {name:'保存容器',         mat:'plastic', size:1.00, room:'daidokoro', variants:[0,120,300], disabled:true},
+  fukin:     {name:'キッチンの布',     mat:'cloth',   size:1.00, room:'daidokoro', variants:[0,160,280], disabled:true},
   sara:      {name:'おさら',           mat:'ceramic', size:1.00, room:'daidokoro', variants:[0,150]},
-  yunomi:    {name:'お茶の道具',       mat:'ceramic', size:0.72, room:'daidokoro', variants:[0,200]},
+  yunomi:    {name:'お茶の道具',       mat:'ceramic', size:0.72, room:'daidokoro', variants:[0,200],     disabled:true},
   frypan:    {name:'なべ・フライパン', mat:'metal',   size:1.35, room:'daidokoro', variants:[0]},
   yasai:     {name:'やさい',           mat:'paper',   size:0.96, room:'daidokoro'},
   pan:       {name:'パン',             mat:'paper',   size:0.86, room:'daidokoro'},
-  // 子ども部屋（12種）
+  // 子ども部屋（11種）
   randoseru: {name:'かばん',           mat:'leather', size:1.35, room:'kodomo',    variants:[0,220,300]},
-  enpitsu:   {name:'書く道具',         mat:'wood',    size:0.55, room:'kodomo',    variants:[0,120,250]},
+  enpitsu:   {name:'ペン・えんぴつ',   mat:'wood',    size:0.62, room:'kodomo',    variants:[0,120,250]},
   note:      {name:'ノート',           mat:'paper',   size:1.00, room:'kodomo',    variants:[0,100,300]},
-  keshigomu: {name:'工作の道具',       mat:'rubber',  size:0.72, room:'kodomo',    variants:[0,150]},
+  keshigomu: {name:'工作の道具',       mat:'rubber',  size:0.72, room:'kodomo',    variants:[0,150],     disabled:true},
   kendama:   {name:'おもちゃ',         mat:'wood',    size:1.00, room:'kodomo',    variants:[0,120,220]},
   kuma:      {name:'ぬいぐるみ',       mat:'cloth',   size:1.00, room:'kodomo',    variants:[0,40]},
   kutsushita:{name:'くつした',         mat:'cloth',   size:0.72, room:'kodomo',    variants:[0,130,250]},
-  ball:      {name:'スポーツ用品',     mat:'rubber',  size:0.70, room:'kodomo',    variants:[0,90,200]},
-  crayon:    {name:'お絵かき道具',     mat:'paper',   size:0.72, room:'kodomo',    variants:[0,120,240]},
+  ball:      {name:'スポーツ',         mat:'rubber',  size:0.74, room:'kodomo',    variants:[0,90,200]},
+  crayon:    {name:'お絵かき',         mat:'paper',   size:0.76, room:'kodomo',    variants:[0,120,240]},
   ehon:      {name:'本',               mat:'paper',   size:1.00, room:'kodomo',    variants:[0,90,200]},
-  gakki:     {name:'学校の楽器',       mat:'plastic', size:1.14, room:'kodomo'},
-  card:      {name:'カード遊び',       mat:'paper',   size:0.76, room:'kodomo'},
-  // 居間（7種・新部屋予定）
+  gakki:     {name:'楽器',             mat:'plastic', size:1.14, room:'kodomo'},
+  card:      {name:'カード',           mat:'paper',   size:0.76, room:'kodomo'},
+  // 居間（6種・新部屋予定）
   zabuton:   {name:'ざぶとん',         mat:'cloth',   size:1.24, room:'ima'},
   tokei:     {name:'時計',             mat:'metal',   size:0.80, room:'ima'},
   megane:    {name:'めがね',           mat:'plastic', size:0.78, room:'ima'},
   uchiwa:    {name:'うちわ・せんす',   mat:'paper',   size:0.94, room:'ima'},
-  keito:     {name:'毛糸・あみもの',   mat:'cloth',   size:0.80, room:'ima'},
+  keito:     {name:'毛糸',             mat:'cloth',   size:0.80, room:'ima'},
   kabin:     {name:'花びん',           mat:'ceramic', size:1.08, room:'ima'},
-  okimono:   {name:'置物',             mat:'ceramic', size:0.84, room:'ima'},
+  okimono:   {name:'置物',             mat:'ceramic', size:0.84, room:'ima',       disabled:true},
   // 洗面所（7種・新部屋予定）
   haburashi: {name:'歯ブラシ',         mat:'plastic', size:0.88, room:'senmen'},
   shampoo:   {name:'シャンプー',       mat:'plastic', size:0.94, room:'senmen'},
@@ -69,7 +69,7 @@ window.OKT_ITEMS = {
   saifu:     {name:'さいふ',           mat:'leather', size:0.78, room:'all'},
 };
 window.OKT_ROOMS = [
-  {key:'genkan',    name:'玄関',       items:['kutsu','sandal','nagagutsu','kasa','kagi','hako','slipper','boushi','mask','tebukuro','kutsukea']},
-  {key:'daidokoro', name:'台所',       items:['owan','hashi','mug','otama','shoyu','tupper','fukin','sara','yunomi','frypan','yasai','pan']},
-  {key:'kodomo',    name:'子ども部屋', items:['randoseru','enpitsu','note','keshigomu','kendama','kuma','kutsushita','ball','crayon','ehon','gakki','card']},
+  {key:'genkan',    name:'玄関',       items:['kutsu','sandal','nagagutsu','kasa','kagi','hako','slipper','boushi','mask','tebukuro']},
+  {key:'daidokoro', name:'台所',       items:['owan','hashi','mug','otama','shoyu','sara','frypan','yasai','pan']},
+  {key:'kodomo',    name:'子ども部屋', items:['randoseru','enpitsu','note','kendama','kuma','kutsushita','ball','crayon','ehon','gakki','card']},
 ];
