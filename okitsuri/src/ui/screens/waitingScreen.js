@@ -51,12 +51,16 @@ export default {
         <div class="hint" id="w-hint">スマホを置いて、そのまま待とう<br>画面にさわるか、アプリを離れると竿を上げます<div class="wake" id="w-wake"></div></div>
       </section>`;
 
+    const waitEl = root.querySelector('#waiting');
     const el = root.querySelector('#w-el'); const tier = root.querySelector('#w-tier'); const next = root.querySelector('#w-next'); const warn = root.querySelector('#w-warn'); const lvEl = root.querySelector('#w-lv');
     const render = () => {
       const ms = clock.elapsedMs();
       el.textContent = fmt(ms);
       const i = tierIndex(ms);
       scene3d?.setTier(i);
+      scene3d?.setElapsedMs?.(ms);
+      const min = ms / 60000;
+      waitEl.dataset.tod = min < 10 ? 'day' : min < 30 ? 'sunset' : 'night';
       const max = maxRarityOfTier(i);
       tier.textContent = `いま:${TIERS[i].label}${max ? `(★${max}まで)` : ''}`;
       const left = nextTierInMs(ms);

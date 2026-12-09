@@ -1,7 +1,7 @@
 // 釣り場マスタ。basePrice は ★1 の売値。unlockLevel で開く(levels.js と合わせる)
 // diorama:ジオラマの型(river / lake / coast / ocean / legend)。visual:色
-// 基準絵→Tripo→Blender で作った箱庭(assets/models/stages/<id>.glb)。ここに id を足すと glb を使う
-const STAGE_GLB = new Set(['brook']);
+// 基準絵→Tripo→Blender で作ったステージ(assets/models/stages/<id>.glb)。ここに id を足すと glb を使う
+const STAGE_GLB = new Set([]);
 const S = (obj) => ({ ...obj, glb: STAGE_GLB.has(obj.id) ? `./assets/models/stages/${obj.id}.glb` : null });
 
 export const SPOTS = [
