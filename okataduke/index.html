@@ -565,7 +565,8 @@ const buzz=ms=>{
         if(ms.length>=5) H.notification({type:'SUCCESS'});
         else if(ms[0]>=30) H.notification({type:'ERROR'});
         else H.notification({type:'WARNING'});
-      }else if(ms>=22) H.impact({style:'MEDIUM'});
+      }else if(ms>=26) H.impact({style:'HEAVY'});
+      else if(ms>=16) H.impact({style:'MEDIUM'});
       else H.impact({style:'LIGHT'});
       return;
     }
@@ -810,17 +811,17 @@ async function flushGroup(grp){
   const keep=new Set(jobs.map(j=>j.it)); G.view.tray=G.view.tray.filter(x=>!keep.has(x)); renderTray();
   const run=G.run;
   await Promise.all(jobs.map((j,n)=>wait(n*80).then(()=>{ if(!G||G.run!==run) return; const I=G.level.items[j.it]; SFX[ITEMS[I.type].mat]();
-    return flyRect(itemHTML(I.type,I.v,I.flip), j.rc, G.bkEls[j.e.k], 240, false, 0).then(()=>{ if(!G||G.run!==run) return; G.view.active[j.e.k].got++; paintBasket(j.e.k,'pop'); sparkles(G.bkEls[j.e.k],4); }); })));
+    return flyRect(itemHTML(I.type,I.v,I.flip), j.rc, G.bkEls[j.e.k], 240, false, 0).then(()=>{ if(!G||G.run!==run) return; G.view.active[j.e.k].got++; paintBasket(j.e.k,'pop'); buzz(16); sparkles(G.bkEls[j.e.k],4); }); })));
 }
 async function applyEvents(ev){
   let grp=[];
   for(let idx=0;idx<ev.length;idx++){ const e=ev[idx];
-    if(e.t==='toBasket'){ G.view.active[e.k].got++; paintBasket(e.k,'pop'); sparkles(G.bkEls[e.k],5); }
+    if(e.t==='toBasket'){ G.view.active[e.k].got++; paintBasket(e.k,'pop'); buzz(18); sparkles(G.bkEls[e.k],5); }
     else if(e.t==='toTray'){ G.view.tray[e.slot]=e.i; renderTray(); SFX.tray(); G.combo=0; const sl=G.slotEls[e.slot]; if(sl) sl.classList.add('land');
       const I=G.level.items[e.i]; slotLabel(e.slot, ITEMS[I.type].name);
       if(G.view.tray.length===G.st.cap-1){ warnLast(); SFX.last(); buzz([15,40,15]); } }
     else if(e.t==='complete'){ const b=G.bkEls[e.k]; const now=Date.now(); G.combo=(now-G.comboAt<4000)?G.combo+1:0; G.comboAt=now;
-      b.classList.add('done'); SFX.done(G.combo); buzz(25); sparkles(b,14); await wait(470);
+      b.classList.add('done'); SFX.done(G.combo); buzz(28); sparkles(b,14); await wait(470);
       G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); await wait(120); }
     else if(e.t==='unlock'){ G.view.active[e.k]=e.spec>=0?{spec:e.spec,got:0}:null; paintBasket(e.k,'arrive'); sparkles(G.bkEls[e.k],10); await wait(200); }
     else if(e.t==='trayToBasket'){ grp.push(e); if(ev[idx+1] && ev[idx+1].t==='trayToBasket') continue; await flushGroup(grp); grp=[]; }
