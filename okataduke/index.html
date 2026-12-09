@@ -411,11 +411,7 @@ function doTap(L,st,i){
 }
 function unlockBasket(L,st,k){ if(st.active[k]!=='L') return []; const ev=[]; const nxt = st.next<L.specs.length ? st.next++ : -1; st.active[k] = nxt>=0?{spec:nxt,got:0}:null; ev.push({t:'unlock',k,spec:nxt}); cascade(L,st,ev); return ev; }
 function isWin(L,st){ return st.next>=L.specs.length && st.active.every(a=>a===null||a==='L') && st.tray.length===0; }
-function isStuck(L,st){
-  if (st.tray.length<st.cap) return false;
-  for (let i=0;i<L.items.length;i++) if (tappable(L,st,i) && slotFor(L,st,L.items[i].type)>=0) return false;
-  return true;
-}
+function isStuck(L,st){ return st.tray.length>=st.cap; }
 function solve(L,limit=15000){
   const memo=new Set(); let nodes=0;
   const key=st=>st.gone.join('')+'|'+st.tray.map(i=>L.items[i].type).sort().join(',')+'|'+st.active.map(a=>a&&a!=='L'?a.spec+':'+a.got:String(a)).join(',');
@@ -783,7 +779,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function onItemTap(i, forced){
   if(!G||G.ended) return;
   const L=G.level, st=G.st; if(st.gone[i]) return;
-  if(G.locks>0 || adBusy) return;
+  if(G.locks>0 || adBusy || st.tray.length>=st.cap) return;
   if(!forced && !tappable(L,st,i)){ scene.bounce&&scene.bounce(i); (L.blockers[i]||[]).forEach(j=>{ if(!st.gone[j]) scene.highlight&&scene.highlight(j,650); }); SFX.blocked(); buzz(15); toast('✖ 上に物がのっている'); return; }
   const ev=doTap(L,st,i);
   if(!ev){ SFX.warn(); buzz([20,40,20]); const t=$('tray'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); bubbleAt(t,'おき場がいっぱい！ カゴに入る物を探そう'); return; }
