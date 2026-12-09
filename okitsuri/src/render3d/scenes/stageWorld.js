@@ -5,20 +5,21 @@ import * as THREE from 'three';
 import { spotById } from '../../data/spots.js';
 import { geo, lambert } from '../sharedAssets.js';
 import { mountGlbAsset } from '../glbProp.js';
+import { grassGrainTexture, cedarWoodTexture, waterBumpTexture, warmGlowTexture } from '../miniatureTex.js';
 import { requestRender } from '../stage3d.js';
 
 const PROP = {
-  treeRound: './assets/models/props/tree_round.glb?v=3',
-  treePine: './assets/models/props/tree_pine.glb?v=3',
-  rockMoss: './assets/models/props/rock_moss.glb?v=3',
-  flowerPatch: './assets/models/props/flower_patch.glb?v=3',
-  pierProps: './assets/models/props/pier_props.glb?v=3',
-  boat: './assets/models/props/boat_toy.glb?v=3',
-  pondShrine: './assets/models/props/pond_shrine.glb?v=3',
-  streamFalls: './assets/models/props/stream_falls.glb?v=3',
-  mountainCabin: './assets/models/props/mountain_cabin.glb?v=3',
-  shoreLighthouse: './assets/models/props/shore_lighthouse.glb?v=3',
-  legendTorii: './assets/models/props/legend_torii.glb?v=3',
+  treeRound: './assets/models/props/tree_round.glb?v=4',
+  treePine: './assets/models/props/tree_pine.glb?v=4',
+  rockMoss: './assets/models/props/rock_moss.glb?v=4',
+  flowerPatch: './assets/models/props/flower_patch.glb?v=4',
+  pierProps: './assets/models/props/pier_props.glb?v=4',
+  boat: './assets/models/props/boat_toy.glb?v=4',
+  pondShrine: './assets/models/props/pond_shrine.glb?v=4',
+  streamFalls: './assets/models/props/stream_falls.glb?v=4',
+  mountainCabin: './assets/models/props/mountain_cabin.glb?v=4',
+  shoreLighthouse: './assets/models/props/shore_lighthouse.glb?v=4',
+  legendTorii: './assets/models/props/legend_torii.glb?v=4',
 };
 
 const STAGE_CFG = {
@@ -193,12 +194,15 @@ function buildTerrainForMode(spotId, cfg) {
     plane.computeVertexNormals();
     return plane;
   });
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: grassGrainTexture() }));
 }
 
 function buildPier() {
   const g = new THREE.Group();
-  const woodA = lambert('#c48a58'), woodB = lambert('#b87d4c'), postMat = lambert('#a86e42');
+  const woodTex = cedarWoodTexture();
+  const woodA = new THREE.MeshPhongMaterial({ color: '#cc925c', map: woodTex, specular: '#423020', shininess: 26 });
+  const woodB = new THREE.MeshPhongMaterial({ color: '#be834e', map: woodTex, specular: '#3b2a1c', shininess: 24 });
+  const postMat = new THREE.MeshPhongMaterial({ color: '#a86e42', map: woodTex, specular: '#322216', shininess: 18 });
   const plankGeo = geo('pierPlank', () => new THREE.BoxGeometry(3.8, 0.14, 0.42));
   for (let i = 0; i < 5; i++) {
     const p = new THREE.Mesh(plankGeo, i % 2 ? woodA : woodB);
@@ -225,11 +229,14 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
   const fog = new THREE.Fog(cfg.fog, 16, 54);
   scene.fog = fog;
 
-  const hemi = new THREE.HemisphereLight('#eaf8ff', spot.visual.ground, cfg.darkBase ? 0.65 : 1.15);
+  const hemi = new THREE.HemisphereLight('#e4f4ff', spot.visual.ground, cfg.darkBase ? 0.65 : 0.96);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(cfg.darkBase ? '#9ab6f2' : '#fff4dc', cfg.darkBase ? 0.95 : 1.6);
+  const sun = new THREE.DirectionalLight(cfg.darkBase ? '#9ab6f2' : '#ffefd2', cfg.darkBase ? 1.05 : 1.8);
   sun.position.set(-7, 13, 6);
   scene.add(sun);
+  const rim = new THREE.DirectionalLight('#d0ecff', cfg.darkBase ? 0.45 : 0.62);
+  rim.position.set(6, 7, -14);
+  scene.add(rim);
 
   const onReady = () => requestRender();
 
@@ -249,18 +256,24 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
     }
   }
 
-  // 軽量なきらめき水面
+  // つややかな透明水面(さざ波バンプ＋光沢ハイライト)
   const watGeo = geo('stageWaterPlane', () => {
     const p = new THREE.PlaneGeometry(54, 54, 1, 1);
     p.rotateX(-Math.PI / 2);
     return p;
   });
+  const watBump = waterBumpTexture().clone();
+  watBump.needsUpdate = true;
+  watBump.wrapS = watBump.wrapT = THREE.RepeatWrapping;
+  watBump.repeat.set(7, 7);
   const watMat = new THREE.MeshPhongMaterial({
     color: cfg.water,
-    specular: '#d8f6ff',
-    shininess: 46,
+    specular: '#fff4d8',
+    shininess: 105,
+    bumpMap: watBump,
+    bumpScale: 0.045,
     transparent: cfg.mode !== 'ocean',
-    opacity: cfg.mode === 'ocean' ? 1.0 : 0.86,
+    opacity: cfg.mode === 'ocean' ? 1.0 : 0.83,
   });
   const watMesh = new THREE.Mesh(watGeo, watMat);
   watMesh.position.set(0, -0.14, -14);
@@ -286,20 +299,34 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
   }
   root.add(sparkles);
 
-  // 手前の桟橋(海ステージは小舟の縁風プラットフォーム)＋ランタン＆バケツ
+  // 手前の桟橋(海ステージは小舟の縁風プラットフォーム)＋ランタン＆バケツ(接地影＋光の輪)
   root.add(buildPier());
   if (includePierProps) {
-    mountGlbAsset(root, PROP.pierProps, { position: [-1.18, 0.49, 3.62], rotation: [0, 0.25, 0], scale: 1.0, castShadow: false, receiveShadow: false, onReady });
+    mountGlbAsset(root, PROP.pierProps, { position: [-1.18, 0.49, 3.62], rotation: [0, 0.25, 0], scale: 1.0, castShadow: false, receiveShadow: false, shadow: [0.58, 0.42, 0.48, 0.015], onReady });
   }
+  const lanternHaloMat = new THREE.SpriteMaterial({
+    map: warmGlowTexture(),
+    color: '#ffd884',
+    transparent: true,
+    opacity: cfg.darkBase ? 0.75 : 0.36,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const lanternHalo = new THREE.Sprite(lanternHaloMat);
+  lanternHalo.position.set(-1.38, 0.88, 3.62);
+  lanternHalo.scale.set(0.95, 0.95, 1);
+  if (includePierProps) root.add(lanternHalo);
 
-  // 各ステージ固有の立体ランドマーク・木・岩・花
+  // 各ステージ固有の立体ランドマーク・木・岩・花(全点に足元接地影つき)
   let boatRef = null;
   if (cfg.landmark) {
     mountGlbAsset(root, cfg.landmark.url, {
       position: cfg.landmark.pos,
       rotation: cfg.landmark.rot || [0, 0, 0],
       scale: cfg.landmark.scale || 1.0,
-      castShadow: false, receiveShadow: false, onReady,
+      castShadow: false, receiveShadow: false,
+      shadow: [2.2, 2.0, 0.52, 0.03],
+      onReady,
     });
   }
   if (cfg.boatPos) {
@@ -311,13 +338,13 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
     });
   }
   for (const [url, x, y, z, s] of (cfg.trees || [])) {
-    mountGlbAsset(root, url, { position: [x, y, z], rotation: [0, (x * 1.7 + z) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, onReady });
+    mountGlbAsset(root, url, { position: [x, y, z], rotation: [0, (x * 1.7 + z) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, shadow: [1.1, 1.1, 0.5, 0.03], onReady });
   }
   for (const [x, y, z, s] of (cfg.rocks || [])) {
-    mountGlbAsset(root, PROP.rockMoss, { position: [x, y, z], rotation: [0, (x * 2.1) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, onReady });
+    mountGlbAsset(root, PROP.rockMoss, { position: [x, y, z], rotation: [0, (x * 2.1) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, shadow: [0.68, 0.68, 0.45, 0.02], onReady });
   }
   for (const [x, y, z, s] of (cfg.flowers || [])) {
-    mountGlbAsset(root, PROP.flowerPatch, { position: [x, y, z], rotation: [0, (x * 3.1) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, onReady });
+    mountGlbAsset(root, PROP.flowerPatch, { position: [x, y, z], rotation: [0, (x * 3.1) % 6.28, 0], scale: s, castShadow: false, receiveShadow: false, shadow: [0.58, 0.58, 0.38, 0.02], onReady });
   }
 
   // 雲と夜の星・ランタン灯り
@@ -389,6 +416,7 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
 
   function update(t) {
     watMesh.position.y = -0.14 + Math.sin(t * 1.25) * 0.01;
+    watBump.offset.set(Math.sin(t * 0.14) * 0.08, -t * 0.055);
     for (const s of strips) {
       let z = s.userData.z0 + ((t * 0.35) % 20);
       if (z > 4.0) z -= 20;
@@ -402,12 +430,16 @@ export function createStageWorld(scene, renderer, spotId, { includePierProps = t
       for (const c of clouds) c.position.x = c.userData.x0 + Math.sin(t * 0.05 + c.userData.s) * 1.2;
     }
     if (lanternLight.visible) {
-      lanternLight.intensity = Math.max(0, (currentTod - 0.35) / 0.65) * (3.6 + Math.sin(t * 6.5) * 0.14);
+      const flick = Math.sin(t * 6.5) * 0.14;
+      lanternLight.intensity = Math.max(0.55, (currentTod - 0.25) / 0.75 * 3.6) + flick;
+      lanternHaloMat.opacity = 0.36 + Math.max(0, (currentTod - 0.18) / 0.82) * 0.5;
     }
   }
 
   function dispose() {
     sky.tex.dispose();
+    watBump.dispose();
+    lanternHaloMat.dispose();
     starGeo.dispose();
     starMat.dispose();
     sMat.dispose();

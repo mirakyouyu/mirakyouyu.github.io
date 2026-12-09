@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { geo, lambert, soft, basic } from '../sharedAssets.js';
 import { markShared } from '../dispose.js';
 import { mountGlbAsset } from '../glbProp.js';
+import { grassGrainTexture, cedarWoodTexture, waterBumpTexture, warmGlowTexture } from '../miniatureTex.js';
 import { requestRender } from '../stage3d.js';
 import * as P from '../builders/propBuilder.js';
 
@@ -89,7 +90,7 @@ function buildSatoyamaTerrain() {
     return plane;
   });
 
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassGrainTexture() });
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
   return mesh;
@@ -127,12 +128,18 @@ function buildBrookWater() {
     return plane;
   });
 
+  const bump = waterBumpTexture().clone();
+  bump.needsUpdate = true;
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(2.4, 7.5);
   const mat = new THREE.MeshPhongMaterial({
-    color: '#52bfd6',
-    specular: '#d8f6ff',
-    shininess: 48,
+    color: '#3bb4ca',
+    specular: '#fff5dc',
+    shininess: 110,
+    bumpMap: bump,
+    bumpScale: 0.048,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.82,
   });
   const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
@@ -144,7 +151,7 @@ function buildBrookWater() {
     p.rotateX(-Math.PI / 2);
     return p;
   });
-  const sMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.42, depthWrite: false });
+  const sMat = new THREE.MeshBasicMaterial({ color: '#fffdf2', transparent: true, opacity: 0.44, depthWrite: false });
   const strips = [];
   for (let i = 0; i < 16; i++) {
     const m = new THREE.Mesh(sGeo, sMat);
@@ -159,6 +166,7 @@ function buildBrookWater() {
 
   const update = (t) => {
     mesh.position.y = Math.sin(t * 1.3) * 0.008;
+    bump.offset.set(Math.sin(t * 0.18) * 0.12, -t * 0.09);
     for (const s of strips) {
       let z = s.userData.z0 + ((t * 0.42) % 23);
       if (z > 5.0) z -= 23;
@@ -166,15 +174,16 @@ function buildBrookWater() {
       s.position.set(brookCenterX(z) + s.userData.off * (hw * 0.62), -0.105, z);
     }
   };
-  return { mesh, mat, sparkles, sMat, update };
+  return { mesh, mat, bump, sparkles, sMat, update };
 }
 
-// 手前の木の桟橋(ランタン・バケツ・釣り竿の土台)
+// 手前の木の桟橋(しっとり杉板の木目＋半光沢仕上げ)
 function buildForegroundPier() {
   const g = new THREE.Group();
-  const woodA = lambert('#c48a58');
-  const woodB = lambert('#b87d4c');
-  const postMat = lambert('#a86e42');
+  const woodTex = cedarWoodTexture();
+  const woodA = new THREE.MeshPhongMaterial({ color: '#cc925c', map: woodTex, specular: '#423020', shininess: 26 });
+  const woodB = new THREE.MeshPhongMaterial({ color: '#be834e', map: woodTex, specular: '#3b2a1c', shininess: 24 });
+  const postMat = new THREE.MeshPhongMaterial({ color: '#a86e42', map: woodTex, specular: '#322216', shininess: 18 });
   const plankGeo = geo('pierPlank', () => new THREE.BoxGeometry(3.8, 0.14, 0.42));
   for (let i = 0; i < 5; i++) {
     const p = new THREE.Mesh(plankGeo, i % 2 ? woodA : woodB);
@@ -280,9 +289,9 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   const fog = new THREE.Fog('#c6ecf2', 18, 56);
   scene.fog = fog;
 
-  const hemi = new THREE.HemisphereLight('#eaf8ff', '#8ea868', 1.15);
+  const hemi = new THREE.HemisphereLight('#e4f4ff', '#6d8a58', 0.95);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight('#fff4dc', 1.65);
+  const sun = new THREE.DirectionalLight('#ffefd2', 1.85);
   sun.position.set(-7, 13, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(512, 512);
@@ -290,6 +299,10 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
+  // ミニチュアの立体感をぐっと引き立てる背面からのやわらかいふち光(リムライト)
+  const rim = new THREE.DirectionalLight('#cfeaff', 0.62);
+  rim.position.set(6, 7, -14);
+  scene.add(rim);
 
   // 地形・奥の山・水面・手前の桟橋
   root.add(buildSatoyamaTerrain());
@@ -301,44 +314,73 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
   const pier = buildForegroundPier();
   root.add(pier);
 
-  // 新立体アセット群(太鼓橋・民家・桟橋のランタン＆バケツ)
+  // 新立体アセット群(太鼓橋・民家・桟橋のランタン＆バケツ — 足元接地影つき)
   const bridgeZ = -5.6;
   const bridgeX = brookCenterX(bridgeZ);
-  mountGlbAsset(root, './assets/models/props/bridge_arch.glb?v=3', {
+  mountGlbAsset(root, './assets/models/props/bridge_arch.glb?v=4', {
     position: [bridgeX, 0.24, bridgeZ],
     rotation: [0, 0.12, 0],
     scale: 1.0,
+    shadow: [2.6, 1.35, 0.42, -0.32],
     onReady: () => { renderer.shadowMap.needsUpdate = true; requestRender(); },
   });
 
-  mountGlbAsset(root, './assets/models/props/house_satoyama.glb?v=3', {
+  mountGlbAsset(root, './assets/models/props/house_satoyama.glb?v=4', {
     position: [4.4, 0.38, -9.5],
     rotation: [0, -0.45, 0],
     scale: 1.0,
+    shadow: [2.35, 2.05, 0.58, 0.03],
     onReady: () => { renderer.shadowMap.needsUpdate = true; requestRender(); },
   });
 
   if (includePierProps) {
-    mountGlbAsset(root, './assets/models/props/pier_props.glb?v=3', {
+    mountGlbAsset(root, './assets/models/props/pier_props.glb?v=4', {
       position: [-1.18, 0.49, 3.62],
       rotation: [0, 0.25, 0],
       scale: 1.0,
+      shadow: [0.58, 0.42, 0.48, 0.015],
       onReady: () => { renderer.shadowMap.needsUpdate = true; requestRender(); },
     });
   }
 
-  // 桟橋ランタン＆民家の窓明かり(夕暮れ〜夜だけONにして昼の描画負荷を削減)
-  const lanternLight = new THREE.PointLight('#ffb95a', 0, 7.5, 1.5);
+  // 桟橋ランタン＆民家の窓明かり(あたたかい光の輪＋夕暮れ〜夜にぽっと灯るポイント光)
+  const lanternLight = new THREE.PointLight('#ffba5c', 0.65, 7.5, 1.5);
   lanternLight.position.set(-1.35, 1.05, 3.65);
-  lanternLight.visible = false;
+  lanternLight.visible = true;
   root.add(lanternLight);
 
-  const houseLight = new THREE.PointLight('#ffd07a', 0, 9.0, 1.4);
+  const lanternHaloMat = new THREE.SpriteMaterial({
+    map: warmGlowTexture(),
+    color: '#ffd884',
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const lanternHalo = new THREE.Sprite(lanternHaloMat);
+  lanternHalo.position.set(-1.38, 0.88, 3.62);
+  lanternHalo.scale.set(0.95, 0.95, 1);
+  if (includePierProps) root.add(lanternHalo);
+
+  const houseLight = new THREE.PointLight('#ffd07a', 0.45, 9.5, 1.4);
   houseLight.position.set(3.9, 1.35, -8.4);
-  houseLight.visible = false;
+  houseLight.visible = true;
   root.add(houseLight);
 
-  // 新立体アセット群(丸い木・針葉樹・苔岩・野花 — すべて絵→Tripo→Blenderの軽量立体)
+  const houseHaloMat = new THREE.SpriteMaterial({
+    map: warmGlowTexture(),
+    color: '#ffcf76',
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const houseHalo = new THREE.Sprite(houseHaloMat);
+  houseHalo.position.set(3.7, 1.25, -8.1);
+  houseHalo.scale.set(2.2, 1.8, 1);
+  root.add(houseHalo);
+
+  // 新立体アセット群(丸い木・針葉樹・苔岩・野花 — すべて焼き込み立体＋足元接地影)
   const onAsset = () => { renderer.shadowMap.needsUpdate = true; requestRender(); };
   const treeDefs = [
     [-4.3, -1.6, 1.25, false], [-4.8, -5.2, 1.4, false],
@@ -348,44 +390,47 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     [9.2, -16.2, 1.6, true],
   ];
   treeDefs.forEach(([x, z, s, pine], idx) => {
-    mountGlbAsset(root, pine ? './assets/models/props/tree_pine.glb?v=3' : './assets/models/props/tree_round.glb?v=3', {
+    mountGlbAsset(root, pine ? './assets/models/props/tree_pine.glb?v=4' : './assets/models/props/tree_round.glb?v=4', {
       position: [x, 0.34, z],
       rotation: [0, (idx * 1.4) % 6.28, 0],
       scale: s,
       castShadow: idx < 4,
       receiveShadow: false,
+      shadow: [1.1, 1.1, 0.5, 0.03],
       onReady: onAsset,
     });
   });
 
-  // 川岸の苔むした丸い石(新立体)
+  // 川岸の苔むした丸い石(新立体＋接地影)
   const rockDefs = [
     [-2.15, 0.08, 0.9, 0.85], [-2.55, 0.14, -0.5, 0.95], [2.1, 0.08, -2.5, 0.8],
     [-2.2, 0.06, -9.2, 0.9], [2.25, 0.1, -3.9, 0.72], [-1.9, 0.04, -11.8, 0.82],
   ];
   rockDefs.forEach(([x, y, z, s], idx) => {
     const rx = brookCenterX(z) + (x > 0 ? brookHalfWidth(z) + 0.14 : -brookHalfWidth(z) - 0.14);
-    mountGlbAsset(root, './assets/models/props/rock_moss.glb?v=3', {
+    mountGlbAsset(root, './assets/models/props/rock_moss.glb?v=4', {
       position: [rx, y, z],
       rotation: [0, (idx * 2.1) % 6.28, 0],
       scale: s,
       castShadow: false,
       receiveShadow: false,
+      shadow: [0.68, 0.68, 0.45, 0.02],
       onReady: onAsset,
     });
   });
 
-  // 野花の茂み(新立体)
+  // 野花の茂み(新立体＋接地影)
   const flowerSpots = [
     [-2.9, -3.8, 0.95], [3.0, -1.0, 1.0], [2.5, -7.9, 0.9], [-3.2, 0.7, 0.85],
   ];
   flowerSpots.forEach(([x, z, s], idx) => {
-    mountGlbAsset(root, './assets/models/props/flower_patch.glb?v=3', {
+    mountGlbAsset(root, './assets/models/props/flower_patch.glb?v=4', {
       position: [x, 0.32, z],
       rotation: [0, (idx * 1.8) % 6.28, 0],
       scale: s,
       castShadow: false,
       receiveShadow: false,
+      shadow: [0.58, 0.58, 0.38, 0.02],
       onReady: onAsset,
     });
   });
@@ -440,18 +485,21 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     night.sunDisc.visible = sunsetPeak > 0.02;
     night.sunDisc.position.y = 3.2 + (1 - Math.min(1, p * 2)) * 4.5;
 
-    // 星空・ホタル・ランタン＆民家の窓灯り
+    // 星空・ホタル・ランタン＆民家の窓灯り(昼もほのかに灯り、夕暮れ〜夜でぐっと温かく光る)
     const nightK = Math.max(0, (p - 0.45) / 0.55);
+    const glowK = Math.max(0, (p - 0.18) / 0.82);
     night.starMat.opacity = nightK * 0.9;
     night.stars.visible = nightK > 0.02;
     night.fMat.opacity = nightK * 0.92;
     night.fGroup.visible = nightK > 0.02;
-    lanternLight.intensity = Math.max(0, (p - 0.35) / 0.65) * 3.8;
-    lanternLight.visible = lanternLight.intensity > 0.02;
-    houseLight.intensity = Math.max(0, (p - 0.35) / 0.65) * 3.2;
-    houseLight.visible = houseLight.intensity > 0.02;
+    lanternLight.intensity = 0.65 + glowK * 3.6;
+    lanternLight.visible = true;
+    lanternHaloMat.opacity = 0.36 + glowK * 0.52;
+    houseLight.intensity = 0.45 + glowK * 3.1;
+    houseLight.visible = true;
+    houseHaloMat.opacity = 0.24 + glowK * 0.46;
     clouds.group.visible = p < 0.88;
-    brook.sMat.opacity = isSunset ? 0.42 - k * 0.1 : 0.32 - k * 0.16;
+    brook.sMat.opacity = isSunset ? 0.46 - k * 0.08 : 0.38 - k * 0.16;
   }
   setTimeOfDay(0);
 
@@ -464,7 +512,10 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
     }
     if (lanternLight.visible) {
       const flick = Math.sin(t * 6.5) * 0.12 + Math.sin(t * 11.3) * 0.08;
-      lanternLight.intensity = Math.max(0, (currentTod - 0.35) / 0.65) * (3.8 + flick);
+      const glowK = Math.max(0, (currentTod - 0.18) / 0.82);
+      lanternLight.intensity = 0.65 + glowK * 3.6 + flick * (0.25 + glowK);
+      const hs = 0.92 + glowK * 0.35 + flick * 0.08;
+      lanternHalo.scale.set(hs, hs, 1);
     }
     if (night.fGroup.visible) {
       for (const f of night.fireflies) {
@@ -480,6 +531,9 @@ export function createSatoyamaWorld(scene, renderer, { includePierProps = true }
 
   function dispose() {
     sky.tex.dispose();
+    brook.bump?.dispose();
+    lanternHaloMat.dispose();
+    houseHaloMat.dispose();
     sun.shadow?.dispose();
   }
 

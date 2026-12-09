@@ -4,25 +4,27 @@ import * as stage3d from '../stage3d.js';
 import { acquire } from '../modelRegistry.js';
 import { addLights, lambert, geo, fishEnvironment } from '../sharedAssets.js';
 import { mountGlbAsset } from '../glbProp.js';
+import { cedarWoodTexture } from '../miniatureTex.js';
 import * as P from '../builders/propBuilder.js';
 import { disposeScene } from '../dispose.js';
 
 export function createInventoryScene() {
   let scene, camera, holder, current = null, userRot = 0, spinVel = 0, dragging = false, popT = 1;
   return {
-    profile: { mode: 'capped', fps: 24, maxDpr: 1.5 },
+    profile: { mode: 'capped', fps: 24, maxDpr: 1.35 },
     init({ renderer }) {
       scene = new THREE.Scene();
-      scene.environment = fishEnvironment(renderer); scene.environmentIntensity = 0.6;
-      scene.background = new THREE.Color('#d6eef0');
+      scene.environment = fishEnvironment(renderer); scene.environmentIntensity = 0.72;
+      scene.background = new THREE.Color('#d2ebee');
       // 台が画面の上 3 割に来るよう、注視点を台より下に置く
       camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
       camera.position.set(0, 1.9, 8); camera.lookAt(0, -0.35, 0);
-      addLights(scene, { sky: '#ffffff', ground: '#b8a888', hemi: 1.2 });
-      const ped = new THREE.Mesh(geo('cyl10', () => new THREE.CylinderGeometry(1, 1.1, 1, 10)), lambert('#a07246'));
-      ped.scale.set(1.1, 0.2, 1.1); ped.position.set(0, 0.6, 0); scene.add(ped);
-      const top = new THREE.Mesh(geo('cyl10', () => new THREE.CylinderGeometry(1, 1.1, 1, 10)), lambert('#4aa8c8'));
-      top.scale.set(0.97, 0.02, 0.97); top.position.set(0, 0.71, 0); scene.add(top);
+      addLights(scene, { sky: '#fffdf8', ground: '#b89f78', hemi: 1.15 });
+      const rim = new THREE.DirectionalLight('#d8f2ff', 0.9); rim.position.set(-2.5, 3.2, -4.5); scene.add(rim);
+      const ped = new THREE.Mesh(geo('cyl16', () => new THREE.CylinderGeometry(1, 1.1, 1, 18)), new THREE.MeshPhongMaterial({ color: '#b8824e', map: cedarWoodTexture(), specular: '#4a3520', shininess: 30 }));
+      ped.scale.set(1.1, 0.22, 1.1); ped.position.set(0, 0.6, 0); scene.add(ped);
+      const top = new THREE.Mesh(geo('cyl16', () => new THREE.CylinderGeometry(1, 1.1, 1, 18)), new THREE.MeshPhongMaterial({ color: '#45b2c9', specular: '#ffffff', shininess: 90 }));
+      top.scale.set(0.97, 0.02, 0.97); top.position.set(0, 0.72, 0); scene.add(top);
       holder = new THREE.Group(); holder.position.set(0, 1.45, 0); scene.add(holder);
       return { scene, camera };
     },
@@ -35,7 +37,7 @@ export function createInventoryScene() {
         current = new THREE.Group();
         const fb = P.bucket(); fb.position.y = -0.72; fb.scale.setScalar(1.3);
         current.add(fb);
-        mountGlbAsset(current, './assets/models/props/bucket_toy.glb?v=3', {
+        mountGlbAsset(current, './assets/models/props/bucket_toy.glb?v=4', {
           position: [0, -0.72, 0],
           scale: 1.0,
           castShadow: false,

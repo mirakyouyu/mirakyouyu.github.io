@@ -23,8 +23,8 @@ export function createHomeScene({ spotId = 'brook' } = {}) {
       worldCtrl.setTimeOfDay(0);
 
       // 釣り中画面へすぐ移れるよう竿と浮きを裏で先読み
-      loadGlbAsset('./assets/models/props/rod_toy.glb?v=3').catch(() => {});
-      loadGlbAsset('./assets/models/props/bobber_toy.glb?v=3').catch(() => {});
+      loadGlbAsset('./assets/models/props/rod_toy.glb?v=4').catch(() => {});
+      loadGlbAsset('./assets/models/props/bobber_toy.glb?v=4').catch(() => {});
 
       for (let i = 0; i < 2; i++) {
         const s = fishShadow(0.55 + i * 0.25, (i % 2 ? -1 : 1) * 0.38, -0.22);

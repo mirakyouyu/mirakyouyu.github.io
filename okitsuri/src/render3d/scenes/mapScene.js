@@ -5,6 +5,7 @@ import * as stage3d from '../stage3d.js';
 import { SPOTS } from '../../data/spots.js';
 import { addLights, lambert, basic, geo } from '../sharedAssets.js';
 import { mountGlbAsset } from '../glbProp.js';
+import { waterBumpTexture } from '../miniatureTex.js';
 import * as P from '../builders/propBuilder.js';
 import { sparkles, easeOut, easeOutBack, clamp01 } from './common.js';
 
@@ -24,7 +25,7 @@ export const nodePos = (i) => SPOT_POS[Math.max(0, Math.min(SPOT_POS.length - 1,
 const DOTS = 5;
 
 export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], currentId = 'brook' } = {}) {
-  let scene, camera, spark, ring, boat;
+  let scene, camera, spark, ring, boat, seaBump;
   const nodes = [];
   let camZ = 1.6, camTarget = 1.6, anim = null, popT = [];
   const shown = new Set(unlockedIds.filter((id) => !hiddenIds.includes(id)));
@@ -48,26 +49,35 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       scene.fog = new THREE.Fog('#69c8db', 18, 42);
       camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
       addLights(scene, { ground: '#3c98b0' });
+      const rim = new THREE.DirectionalLight('#d8f4ff', 0.65);
+      rim.position.set(5, 8, -10);
+      scene.add(rim);
 
-      // 広々としたエメラルドブルーの海(軽量な光沢素材)
+      // 広々としたエメラルドブルーの海(さざ波がきらめく高級ミニチュア水面)
+      seaBump = waterBumpTexture().clone();
+      seaBump.needsUpdate = true;
+      seaBump.wrapS = seaBump.wrapT = THREE.RepeatWrapping;
+      seaBump.repeat.set(9, 9);
       const sea = new THREE.Mesh(
         geo('worldMapSea', () => { const p = new THREE.PlaneGeometry(60, 60); p.rotateX(-Math.PI / 2); return p; }),
-        new THREE.MeshPhongMaterial({ color: '#58c0d4', shininess: 32, specular: '#c8f4ff' }),
+        new THREE.MeshPhongMaterial({ color: '#45b8ce', shininess: 95, specular: '#fff6de', bumpMap: seaBump, bumpScale: 0.05 }),
       );
       sea.position.set(0, -0.04, 3);
       scene.add(sea);
 
-      // ひと続きミニチュア島(基準絵→Tripo→Blender・軽量版)
-      mountGlbAsset(scene, './assets/models/stages/world_map.glb?v=3', {
+      // ひと続きミニチュア島(焼き込み＋最新圧縮プロ版)
+      mountGlbAsset(scene, './assets/models/stages/world_map.glb?v=4', {
         position: [0, 0, 0.4],
         scale: 1.0,
         castShadow: false,
         receiveShadow: false,
+        shininess: 26,
+        shadow: [5.4, 5.2, 0.36, 0.01],
         onReady: () => stage3d.requestRender(),
       });
 
-      // 手前の沖に浮かぶ可愛い木製小舟(新立体)
-      boat = mountGlbAsset(scene, './assets/models/props/boat_toy.glb?v=3', {
+      // 手前の沖に浮かぶ可愛い木製小舟(焼き込みプロ版)
+      boat = mountGlbAsset(scene, './assets/models/props/boat_toy.glb?v=4', {
         position: [1.85, 0.04, 5.45],
         rotation: [0, 0.65, 0],
         scale: 0.9,
@@ -177,6 +187,7 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
     },
     isAnimating: () => !!anim,
     update(dt, t) {
+      if (seaBump) seaBump.offset.set(Math.sin(t * 0.12) * 0.1, t * 0.035);
       if (boat) { boat.position.y = 0.02 + Math.sin(t * 1.4) * 0.04; boat.rotation.z = Math.sin(t * 1.1) * 0.04; }
       if (anim) {
         anim.t += dt;
@@ -219,7 +230,7 @@ export function createMapScene({ unlockedIds = ['brook'], hiddenIds = [], curren
       placeCam();
       return true;
     },
-    dispose() { nodes.forEach((n) => n.fog.material.dispose()); ring.material.dispose(); },
+    dispose() { nodes.forEach((n) => n.fog.material.dispose()); ring.material.dispose(); seaBump?.dispose(); },
   };
   return ctrl;
 }

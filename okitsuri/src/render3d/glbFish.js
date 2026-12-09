@@ -24,8 +24,12 @@ export function loadFishGlb(url) {
       const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
       geometry.computeBoundingBox();
       const m = mesh.material;
-      m.metalness = 0; m.roughness = Math.max(0.5, m.roughness ?? 0.55);
-      for (const k in m) if (m[k]?.isTexture) markShared(m[k]); // 複製した素材を捨てても、画像は消さない
+      // 高級ミニチュア模型(①): しっとり半光沢＋焼き込み凹凸(法線)でガラス玉の瞳とウロコを際立たせる
+      m.metalness = 0.04;
+      m.roughness = 0.36;
+      if (m.normalMap) m.normalScale = new THREE.Vector2(0.9, 0.9);
+      m.envMapIntensity = 0.72;
+      for (const k in m) if (m[k]?.isTexture) { m[k].anisotropy = 4; markShared(m[k]); }
       const v = { geometry: markShared(geometry), material: m };
       ready.set(url, v);
       return v;

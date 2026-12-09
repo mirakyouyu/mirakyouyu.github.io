@@ -49,9 +49,11 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       const tempBob = P.bobber({ glow: true });
       tempBob.scale.setScalar(1.1);
       bobGroup.add(tempBob);
-      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb?v=3', {
+      mountGlbAsset(bobGroup, './assets/models/props/bobber_toy.glb?v=4', {
         position: [0, 0.04, 0],
         scale: 1.0,
+        shininess: 52,
+        specular: '#665a4e',
         castShadow: true,
         receiveShadow: true,
         onReady: () => { tempBob.visible = false; requestRender(); },
@@ -75,10 +77,12 @@ export function createWaitingScene({ spotId = 'brook' } = {}) {
       tipAnchor = new THREE.Object3D();
       tipAnchor.position.set(-0.716, 2.537, -2.314);
       rodGroup.add(tipAnchor);
-      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb?v=3', {
+      mountGlbAsset(rodGroup, './assets/models/props/rod_toy.glb?v=4', {
         position: [0, 0, 0],
         rotation: [0, 0, 0],
         scale: 1.0,
+        shininess: 42,
+        specular: '#5e4c36',
         castShadow: true,
         receiveShadow: false,
         onReady: () => { tempRod.visible = false; requestRender(); },
