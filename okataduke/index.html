@@ -24,34 +24,32 @@ button{font-family:inherit;color:inherit}
 /* ゲーム */
 #game{background:#f6ead6}
 #sceneBox{position:absolute;inset:0;touch-action:none}
-.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:20}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 6px) 12px 0;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:5px;z-index:20}
 .hud>*{pointer-events:auto}
-.toprow{width:min(470px,100%);display:flex;justify-content:space-between;align-items:center}
-.lv{background:rgba(74,58,44,.82);color:#fff;border-radius:14px;padding:6px 16px;font-size:18px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.gear{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-size:22px;box-shadow:0 3px 0 var(--ink)}
-.baskets{width:min(470px,100%);display:flex;gap:8px;justify-content:center}
-/* 竹かご */
-.bk{flex:1;max-width:148px;height:104px;position:relative}
-.bk .tab{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#ffd25e;border:3px solid var(--ink);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:800;white-space:nowrap;z-index:2;box-shadow:0 2px 0 var(--ink);display:flex;gap:4px;align-items:center}
-.bk .body{position:absolute;left:0;right:0;top:16px;bottom:0;border:3px solid var(--ink);border-radius:12px 12px 22px 22px;
-  background:var(--bamboo);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px),repeating-linear-gradient(0deg,rgba(120,80,30,.16) 0 3px,transparent 3px 14px);
-  box-shadow:inset 0 -8px 0 var(--bamboo2),0 4px 0 rgba(74,58,44,.35);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bk .rim{position:absolute;left:-3px;right:-3px;top:12px;height:12px;border:3px solid var(--ink);border-radius:8px;background:#d7a95b}
-.bk .name{font-size:19px;font-weight:800;margin-top:10px;text-shadow:0 2px 0 rgba(255,255,255,.6);padding:0 4px;text-align:center;line-height:1.1}
-.bk .cnt{margin-top:6px;background:rgba(74,58,44,.85);color:#fff;border-radius:10px;padding:1px 10px;font-size:15px;font-weight:800}
-.bk.locked .body{background:#d9cdb8;box-shadow:inset 0 -8px 0 #bfae92}
-.bk.locked .name{font-size:28px}
-.bk .unlock{margin-top:4px;background:#ffd25e;border:3px solid var(--ink);border-radius:10px;padding:2px 10px;font-size:14px;font-weight:800;box-shadow:0 2px 0 var(--ink)}
+.toprow{width:min(410px,96%);display:flex;justify-content:space-between;align-items:center;margin-bottom:1px}
+.lv{background:rgba(46,54,62,.76);color:#fff;border-radius:12px;padding:4px 13px;font-size:14px;font-weight:800;letter-spacing:.03em;box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.gear{width:34px;height:34px;border-radius:50%;border:2.5px solid #164e5a;background:linear-gradient(#6ed6ff,#2a9be0);color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 2.5px 0 #164e5a,0 4px 6px rgba(0,0,0,.18);cursor:pointer}
+.baskets{width:min(368px,90%);display:flex;gap:7px;justify-content:center}
+/* 片付けボックス（1位準拠のスリム＆見やすいサイズ） */
+.bk{flex:1;max-width:118px;height:78px;position:relative}
+.bk .tab{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#ffd25e;border:2px solid #8a4b0c;border-radius:8px;padding:1px 7px;font-size:10px;font-weight:800;white-space:nowrap;z-index:3;box-shadow:0 1.5px 0 #8a4b0c;display:flex;gap:3px;align-items:center;cursor:pointer}
+.bk .body{position:absolute;left:0;right:0;top:14px;bottom:0;border:2.5px solid #14536b;border-radius:10px 10px 16px 16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px;cursor:pointer}
+.bk .rim{position:absolute;left:-2px;right:-2px;top:10px;height:12px;border:2.5px solid #14536b;border-radius:6px;z-index:2;pointer-events:none}
+.bk .name{font-size:14.5px;font-weight:800;margin-top:4px;padding:0 4px;text-align:center;line-height:1.12;letter-spacing:-.01em}
+.bk .cnt{margin-top:2px;font-size:12.5px;font-weight:900;line-height:1.1;color:#fff;background:none;padding:0}
+.bk.locked .name{font-size:20px}
+.bk .unlock{margin-top:2px;background:#ffd25e;border:2px solid #8a4b0c;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:800;box-shadow:0 2px 0 #8a4b0c;display:inline-flex;align-items:center;gap:3px;cursor:pointer}
 .bk.empty{opacity:.35}
-.bk.pop .body{animation:pop .28s}
-@keyframes pop{50%{transform:scale(1.08)}}
-.bk.done .body{animation:done .5s forwards}
-@keyframes done{40%{transform:scale(1.1) rotate(-3deg)}100%{transform:scale(.2);opacity:0}}
-.bk.arrive .body{animation:arrive .35s}
-@keyframes arrive{0%{transform:translateY(-24px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
-.ad{display:inline-block;background:#3b2f6b;color:#fff;border-radius:5px;font-size:10px;padding:0 4px;line-height:15px}
-/* 仮置き（上） */
-.trayrow{width:min(470px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:7px;display:flex;gap:5px;justify-content:center;box-shadow:0 4px 0 rgba(74,58,44,.35);transition:background .3s}
+.bk.pop .body{animation:pop .26s}
+@keyframes pop{50%{transform:scale(1.07)}}
+.bk.done .body{animation:done .48s forwards}
+@keyframes done{40%{transform:scale(1.09) rotate(-3deg)}100%{transform:scale(.2);opacity:0}}
+.bk.arrive .body{animation:arrive .32s}
+@keyframes arrive{0%{transform:translateY(-20px) scale(.65);opacity:0}100%{transform:none;opacity:1}}
+.ad{display:inline-flex;align-items:center;justify-content:center;background:#2e2466;color:#fff;border-radius:4px;font-size:9px;padding:1px 3.5px;line-height:1.1}
+/* 仮置きトレイ（スリム＆高視認） */
+.trayrow{width:min(362px,89%);background:var(--paper);border:2.5px solid #14536b;border-radius:15px;padding:5px 6px;display:flex;gap:4.5px;justify-content:center;align-items:center;box-shadow:0 3px 0 rgba(20,83,107,.35);transition:background .3s}
 .trayrow.danger{background:#ffd6cf}
 .slot.last{background:#ff8f7f;border-color:#d9402e;animation:lastp 1.2s ease-in-out infinite}
 @keyframes lastp{50%{box-shadow:0 0 0 4px rgba(255,90,70,.45);transform:scale(1.06)}}
@@ -72,9 +70,10 @@ button{font-family:inherit;color:inherit}
 .stuckbin{font-size:30px;margin:0 0 6px}
 .panel .x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:3px solid var(--ink);background:#ff6b57;color:#fff;font-weight:900;font-size:18px;box-shadow:0 2px 0 var(--ink)}
 .peekbtn{margin-top:12px;font-size:14px;opacity:.75;user-select:none;-webkit-user-select:none;padding:8px}
-.slot{flex:1;max-width:52px;aspect-ratio:1;border-radius:11px;background:#efe3cf;border:2px solid rgba(74,58,44,.25);position:relative}
-.slot img,.slot svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
-.slot.adslot{background:#ffd25e;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 0 var(--ink)}
+.slot{flex:1;max-width:44px;aspect-ratio:1;border-radius:9px;background:#e5d2ce;border:2px solid rgba(110,78,72,.32);position:relative}
+.slot img,.slot svg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain}
+.slot.adslot{background:#ffd25e;border:2px solid #8a4b0c;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 0 #8a4b0c;cursor:pointer;padding:0}
+.slot.adslot .ad{background:#2e2466;padding:3px 5px;border-radius:6px;font-size:12px;line-height:1}
 .trayrow.shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .fly{position:fixed;z-index:500;pointer-events:none}
@@ -98,35 +97,33 @@ button{font-family:inherit;color:inherit}
 .adbox .cnt{font-size:44px;font-weight:800;margin:14px 0}
 table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.log th{border:1px solid #ccb;padding:3px}
 
-/* === UI質感(Neon指定): ティールの箱・金ボタン・光沢・凹み === */
-.lv{background:rgba(23,60,56,.78);border:2px solid rgba(255,255,255,.35);box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.gear{background:linear-gradient(#fff,#e9f3f1);border-color:#17544e;box-shadow:inset 0 -3px 0 #cfe3df,0 3px 0 #17544e}
-.bk .body{border-color:#17544e;background:linear-gradient(#5fd0c0 0%,#36ab9d 55%,#2a9285 100%);
-  box-shadow:inset 0 3px 0 rgba(255,255,255,.5),inset 0 -8px 0 rgba(15,80,72,.45),0 4px 0 #17544e,0 7px 10px rgba(0,0,0,.18)}
-.bk .body:before{content:'';position:absolute;left:8px;right:8px;top:4px;height:30%;border-radius:10px 10px 30px 30px;background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0));pointer-events:none}
-.bk .rim{border-color:#17544e;height:16px;top:10px;background:linear-gradient(#1f6f66 0 45%,#8be3d6 45%,#4fc0b1);box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
-.bk .name{color:#fff;text-shadow:0 2px 0 #17544e,2px 0 0 #17544e,-2px 0 0 #17544e,0 -2px 0 #17544e,1.5px 1.5px 0 #17544e,-1.5px 1.5px 0 #17544e,1.5px -1.5px 0 #17544e,-1.5px -1.5px 0 #17544e}
-.bk .cnt{background:rgba(13,64,58,.75);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
-.bk .tab,.bk .unlock,.slot.adslot{border-color:#8a4b0c;background:linear-gradient(#ffe68a,#ffc23a 55%,#f0a21c);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(160,80,0,.35),0 2px 0 #8a4b0c;color:#6b3a06}
-.bk.locked .body{background:linear-gradient(#b9c9c6,#93a8a4);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -8px 0 rgba(60,80,78,.35),0 4px 0 #17544e}
-.trayrow{border-color:#17544e;background:linear-gradient(#fffdf6,#f1e6d2);box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(15,80,72,.4),0 4px 0 #17544e,0 7px 10px rgba(0,0,0,.18)}
-.trayrow.danger{background:linear-gradient(#ff9d8c,#e8604c)}
-.slot{background:#d9efea;border:2px solid rgba(15,80,72,.45);box-shadow:inset 0 4px 6px rgba(15,70,64,.4)}
+/* === UI質感（ランキング1位準拠の爽やかブルー＋金ボタン・スリム高視認） === */
+.lv{background:rgba(52,60,72,.78);border:2px solid rgba(255,255,255,.4);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.gear{background:linear-gradient(#6bd4ff,#2a92e0);border-color:#154c78;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(15,60,110,.35),0 2.5px 0 #154c78,0 4px 6px rgba(0,0,0,.18)}
+.bk .body{border-color:#164d7d;background:linear-gradient(#54b8ff 0%,#2d8ce8 58%,#1e72cc 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(14,56,112,.45),0 3px 0 #164d7d,0 5px 8px rgba(0,0,0,.18)}
+.bk .body:before{content:'';position:absolute;left:6px;right:6px;top:3px;height:26%;border-radius:8px 8px 20px 20px;background:linear-gradient(rgba(255,255,255,.32),rgba(255,255,255,0));pointer-events:none}
+.bk .rim{border-color:#164d7d;height:12px;top:10px;background:linear-gradient(#1b60a6 0 42%,#7fd0ff 42%,#3c9ef0);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4)}
+.bk .name{color:#fff;text-shadow:0 1.8px 0 #133e68,1.8px 0 0 #133e68,-1.8px 0 0 #133e68,0 -1.5px 0 #133e68,1.2px 1.2px 0 #133e68,-1.2px 1.2px 0 #133e68}
+.bk .cnt{color:#fff;background:none;box-shadow:none;text-shadow:0 1.6px 0 #133e68,1.6px 0 0 #133e68,-1.6px 0 0 #133e68,0 -1.3px 0 #133e68}
+.bk .tab,.bk .unlock,.slot.adslot{border-color:#8a4b0c;background:linear-gradient(#ffe68a,#ffc23a 55%,#f0a21c);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(160,80,0,.35),0 2px 0 #8a4b0c;color:#5e3104}
+.trayrow{border-color:#164d7d;background:linear-gradient(#ffffff,#eaf2fa);box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 rgba(22,77,125,.28),0 3px 0 #164d7d,0 5px 8px rgba(0,0,0,.18)}
+.trayrow.danger{background:linear-gradient(#ffb0a2,#ee6a55)}
+.slot{background:#e7cfcb;border:1.8px solid rgba(115,82,78,.36);box-shadow:inset 0 3px 4px rgba(95,62,58,.28)}
 .slot.last{background:#ffb1a3;border-color:#d9402e}
 .btn{border-color:#8a4b0c;background:linear-gradient(#fff,#f3ece1);box-shadow:inset 0 -3px 0 rgba(0,0,0,.08),0 3px 0 #8a4b0c}
-.panel{border-color:#17544e;box-shadow:inset 0 3px 0 #fff,0 5px 0 #17544e,0 10px 24px rgba(0,0,0,.25)}
+.panel{border-color:#164d7d;box-shadow:inset 0 3px 0 #fff,0 5px 0 #164d7d,0 10px 24px rgba(0,0,0,.25)}
 
-/* 箱の口と宝箱 */
-.bk .body:after{content:'';position:absolute;left:10%;right:10%;top:3px;height:12px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#0f4842 0 55%,rgba(15,72,66,0) 72%);pointer-events:none}
+/* 箱の口とロック箱（青系トーン統一で圧迫感を解消） */
+.bk .body:after{content:'';position:absolute;left:12%;right:12%;top:2px;height:8px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#10467a 0 55%,rgba(16,70,122,0) 75%);pointer-events:none}
 .bk.locked .body:after{display:none}
 .bk.locked .rim{display:none}
-.bk.locked .body{border-radius:14px 14px 18px 18px;top:6px;background:linear-gradient(#c98a4a,#a86a33);box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -8px 0 rgba(90,45,10,.35),0 4px 0 #5a3214,0 7px 10px rgba(0,0,0,.18);border-color:#5a3214;justify-content:flex-end;padding-bottom:8px}
-.bk.locked .lid{position:absolute;left:-3px;right:-3px;top:-3px;height:42%;border:3px solid #5a3214;border-radius:16px 16px 6px 6px;background:linear-gradient(#e0a560,#bb7b3c);box-shadow:inset 0 3px 0 rgba(255,255,255,.45);}
-.bk.locked .lid:before,.bk.locked .lid:after{content:'';position:absolute;top:-3px;bottom:-3px;width:10px;background:linear-gradient(#ffe68a,#f0a21c);border-left:2px solid #8a4b0c;border-right:2px solid #8a4b0c}
-.bk.locked .lid:before{left:16%}.bk.locked .lid:after{right:16%}
-.bk.locked .keyhole{position:absolute;left:50%;top:calc(42% - 14px);transform:translateX(-50%);width:26px;height:28px;border-radius:7px;background:linear-gradient(#ffe68a,#f0a21c);border:2px solid #8a4b0c;box-shadow:0 2px 0 #8a4b0c}
-.bk.locked .keyhole:before{content:'';position:absolute;left:50%;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#4a2a0a}
-.bk.locked .keyhole:after{content:'';position:absolute;left:50%;top:12px;margin-left:-2.5px;border-left:2.5px solid transparent;border-right:2.5px solid transparent;border-bottom:9px solid #4a2a0a;width:0}
+.bk.locked .body{border-radius:11px 11px 16px 16px;top:9px;background:linear-gradient(#8bb7eb,#6190d4);box-shadow:inset 0 2px 0 rgba(255,255,255,.42),inset 0 -6px 0 rgba(34,64,120,.38),0 3px 0 #26487d,0 5px 8px rgba(0,0,0,.18);border-color:#26487d;justify-content:flex-end;padding:0 0 6px}
+.bk.locked .lid{position:absolute;left:-2.5px;right:-2.5px;top:-2.5px;height:40%;border:2.5px solid #26487d;border-radius:12px 12px 5px 5px;background:linear-gradient(#a7cbf5,#77a3e3);box-shadow:inset 0 2px 0 rgba(255,255,255,.55)}
+.bk.locked .lid:before,.bk.locked .lid:after{display:none}
+.bk.locked .keyhole{position:absolute;left:50%;top:calc(40% - 10px);transform:translateX(-50%);width:18px;height:20px;border-radius:5px;background:linear-gradient(#d8e9fc,#a9c6ed);border:2px solid #26487d;box-shadow:0 1.5px 0 #26487d}
+.bk.locked .keyhole:before{content:'';position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#1e355c}
+.bk.locked .keyhole:after{content:'';position:absolute;left:50%;top:8px;margin-left:-2px;border-left:2px solid transparent;border-right:2px solid transparent;border-bottom:6px solid #1e355c;width:0}
 </style>
 </head>
 <body>
@@ -154,9 +151,9 @@ table.log{width:100%;border-collapse:collapse;font-size:12px}table.log td,table.
 <script src="art_gemini.js?v=k1"></script>
 <script src="art_stage1.js?v=2d2"></script>
 <script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=t2"></script>
+<script src="scene.js?v=t3"></script>
 <script src="room_manifest.js" onerror="window.OKT_ROOMART=null"></script>
-<script src="scene.js?v=t2"></script>
+<script src="scene.js?v=t3"></script>
 <script>
 "use strict";
 const ITEMS = window.OKT_ITEMS, ROOMS = window.OKT_ROOMS, ART = window.OKT_ART || {};
@@ -185,9 +182,9 @@ function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)
 
 function stageParams(r,s){
   return {
-    baskets: [5,6,7,8,9][s] + r,          // お題の数＝種類の数（同じ種類は1回だけ）→ お題の物 21〜91個
-    decoyRate: [.40,.38,.38,.39,.40][s],   // 全体に対するおとりの割合
-    piles:   [18,24,30,36,42][s] + r*3,      // 山の数（多いほど部屋じゅうに散らばる）
+    baskets: [6,6,7,8,9][s] + r,          // お題の数＝種類の数（Stage 1から華やかな物量）
+    decoyRate: [.44,.42,.40,.40,.40][s],   // 全体に対するおとりの割合（びっしり散らかり感）
+    piles:   [16,22,28,34,40][s] + r*3,      // 山の数（部屋じゅうにギュッと散らばる）
     band: [[.8,1],[.6,1],[.4,.75],[.25,.6],[.15,.45]][s],
     window: [3,5,7,9,11][s],
   };
@@ -272,7 +269,7 @@ function blockersOf(scene, items){
 function genLevel(scene, r, s, variant){
   const room=ROOMS[r], P=stageParams(r,s);
   let best=null, bestD=1e9; const stat=window.__genStat={nostart:0,unsolved:0,ok:0};
-  const BASE=0.82;
+  const BASE=0.80;
   for (let attempt=0; attempt<120; attempt++){
     const seed=(r+1)*100003+(s+1)*7919+variant*104729+attempt*31337, rnd=mulberry32(seed);
     // お題：部屋の物から種類を選ぶ。足りなければ他の部屋の物も使う
@@ -381,7 +378,7 @@ function startStage(r,s,variant){ clearLabels();
   show('game');
   if (scene){ scene.destroy(); scene=null; }
   $('sceneBox').innerHTML='';
-  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:Math.max(250, $('tray').getBoundingClientRect().bottom||0), initialZoom:3.2, initialYOffset:-600, bottomCut:210, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
+  scene = OktScene.create({container:$('sceneBox'), room:ROOMS[r].key, topInset:176, initialZoom:2.65, initialHeightZoom:1.76, minZoomRatio:0.96, maxZoomRatio:1.80, initialYOffset:-60, onTapItem:onItemTap, onLongPressItem:id=>{ const it=G&&G.level.items[id]; if(it){ const rc=scene.itemRect(id); showTip(rc, ITEMS[it.type].name);} }});
   const t0=performance.now();
   const level=genLevel(scene,r,s,variant);
   if(G&&G.timers) G.timers.forEach(clearTimeout);
@@ -392,7 +389,7 @@ function startStage(r,s,variant){ clearLabels();
   scene.setItems(sceneItems(level));
   scene.setCleanProgress(0);
   renderBaskets(); renderTray();
-  if (r===0&&s===0) later(()=>bubbleAt($('tray'),'カゴに書いてある物を部屋から探してタップ！ ドラッグで部屋を動かせます',3200),500);
+  if (r===0&&s===0) later(()=>toast('カゴの物を探してタップ！ ドラッグで移動'),450);
 }
 
 function sceneItems(level, gone){ return level.items.filter((it,j)=>!(gone&&gone[j])).map(it=>({id:it.id,gx:it.gx,gy:it.gy,h:it.h,size:it.size,rot:it.rot,z:it.z,svg:itemSVG(it.type,it.v,it.flip)})); }
@@ -434,7 +431,7 @@ function paintBasket(k, anim){
 function renderTray(){
   const t=$('tray'); t.innerHTML=''; G.slotEls=[];
   for(let q=0;q<G.st.cap;q++){ const s=document.createElement('div'); s.className='slot'; const it=G.view.tray[q]; if(it!==undefined){ const I=G.level.items[it]; s.innerHTML=itemHTML(I.type,I.v,I.flip);} t.appendChild(s); G.slotEls[q]=s; }
-  for(let q=G.adSlots;q<AD_SLOTS;q++){ const s=document.createElement('button'); s.className='slot adslot'; s.innerHTML='<span class="ad">🎬<br>+1</span>'; s.title='おき場を1つ増やす'; s.onclick=onAdSlot; t.appendChild(s); }
+  for(let q=G.adSlots;q<AD_SLOTS;q++){ const s=document.createElement('button'); s.className='slot adslot'; s.innerHTML='<span class="ad">🎬</span>'; s.title='おき場を1つ増やす'; s.onclick=onAdSlot; t.appendChild(s); }
   t.classList.toggle('danger', G.view.tray.length>=G.st.cap-1);
   if(G.view.tray.length===G.st.cap-1 && G.slotEls[G.st.cap-1]) G.slotEls[G.st.cap-1].classList.add('last');
   else if(typeof warnEl!=='undefined' && warnEl){ clearTimeout(warnT); warnEl.remove(); warnEl=null; }
@@ -624,8 +621,9 @@ $('gearBtn').onclick=()=>{
   $('dC').onclick=closePanel; },1200);}; t.onpointerup=t.onpointerleave=()=>clearTimeout(tm); })();
 document.addEventListener('gesturestart',e=>e.preventDefault());
 renderHome();
-// 確認用: ?stage=部屋,面[,タップ数]
-(()=>{ const q=new URLSearchParams(location.search).get('stage'); if(!q) return; const [r,s,n]=q.split(',').map(Number); soundOn=false; startStage(r,s,0);
+// 確認用: ?stage=部屋,面[,タップ数] & ?pan=left|right
+(()=>{ const sp=new URLSearchParams(location.search), q=sp.get('stage'); if(!q) return; const [r,s,n]=q.split(',').map(Number); soundOn=false; startStage(r,s,0);
+  const pan=sp.get('pan'); if(pan==='left') scene.panTo(5000,0); else if(pan==='right') scene.panTo(-5000,0);
   let k=0; const step=()=>{ if(!G||G.ended||k>=(n||0)) return; if(G.busy>0||G.locks>0) return setTimeout(step,60); const L=G.level,st=G.st; let p=-1;
     for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)&&slotFor(L,st,L.items[i].type)>=0){p=i;break;}
     if(p<0) for(let i=0;i<L.items.length;i++) if(tappable(L,st,i)){p=i;break;}

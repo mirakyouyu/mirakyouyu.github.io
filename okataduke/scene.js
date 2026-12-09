@@ -1494,35 +1494,46 @@
       stage.style.transform = `translate3d(${cam.tx.toFixed(2)}px, ${cam.ty.toFixed(2)}px, 0) scale(${cam.scale.toFixed(4)})`;
     }
 
-    // 部屋の輪郭(六角形)の内側に画面が収まるように tx/ty を寄せる（Claude追記）
+    // 部屋の輪郭(六角形)の内側に画面が収まるように tx/ty を寄せる
+    // 左右パンに合わせて床の斜辺に沿うので、左端(ベンチ)・右端(下駄箱)まで余白ゼロで滑らかに見渡せる
     function clampToRoom(w, h) {
-      const s = cam.scale, sl = 14;
+      const s = cam.scale;
       const W2 = (a, b, c) => { const p = worldToScene(a, b, c); return { x: p.sx, y: p.sy }; };
       const lc = W2(0, GRID_SIZE, 0), fc = W2(GRID_SIZE, GRID_SIZE, 0);
       const rc = W2(GRID_SIZE, 0, 0), tc = W2(0, 0, WALL_H);
-      const slope = (fc.y - lc.y) / (fc.x - lc.x);           // 床の手前の辺の傾き
-      const lt = W2(0, GRID_SIZE, WALL_H);
-      const tslope = (lt.y - tc.y) / (lt.x - tc.x);          // 壁の上の辺
-      const wallTopY = (x) => tc.y + Math.abs(x - tc.x) * Math.abs(tslope);
-      const floorL = (y) => lc.x + Math.max(0, y - lc.y) / slope; // その高さで床が始まる左端
-      const floorR = (y) => rc.x - Math.max(0, y - rc.y) / slope;
-      const W = w / s;
-      const top = (opts.topInset || 0);
+      const slope = (fc.y - lc.y) / (fc.x - lc.x); // 0.5
+      const W = w / s, H = h / s;
+      const yTop = (x) => tc.y + Math.abs(x - tc.x) * slope;
+      const yBot = (x) => fc.y - Math.abs(x - fc.x) * slope;
       let moved = { x: false, y: false };
-      // 下端: 画面の横幅が床に収まる高さまで
-      let B = (h - cam.ty) / s;
-      const Bmax = lc.y + ((rc.x - lc.x) + 2 * sl - W) * slope / 2;
-      if (B > Bmax) { cam.ty = h - Bmax * s; B = Bmax; moved.y = true; }
-      // 左右: 下端の高さで床の内側、上端で壁の内側
-      const T = (top - cam.ty) / s;
-      let lo = floorL(B) - sl, hi = floorR(B) + sl - W;
-      const dx = Math.max(0, (T + sl - tc.y) / Math.abs(tslope));   // 壁の上辺が上端より上にある範囲
-      lo = Math.max(lo, tc.x - dx); hi = Math.min(hi, tc.x + dx - W);
-      lo = Math.max(lo, lc.x - sl); hi = Math.min(hi, rc.x + sl - W);
-      if (lo <= hi) {
-        const L = -cam.tx / s;
-        const nL = clamp(L, lo, hi);
-        if (nL !== L) { cam.tx = -nL * s; moved.x = true; }
+
+      // 1. 左右の移動範囲: 左端(ベンチ)〜右端(下駄箱)まで余計な空き壁を出さずピタリと収める
+      const minL = lc.x + 65;
+      const maxL = rc.x - 42 - W;
+      let L = -cam.tx / s;
+      if (minL <= maxL) {
+        const nL = clamp(L, minL, maxL);
+        if (nL !== L) { cam.tx = -nL * s; L = nL; moved.x = true; }
+      } else {
+        const nL = (lc.x + rc.x - W) / 2;
+        cam.tx = -nL * s; L = nL; moved.x = true;
+      }
+
+      // 2. 上下の移動範囲: 現在の左右位置 [L, L+W] における床の下限と壁の上限にピタリと合わせる
+      //    下端は絶対に床の斜辺より下(部屋外の余白)へ出さない。上端はHUD裏(最大95px)まで壁の斜辺を許容
+      const R = L + W;
+      const bMax = Math.min(yBot(L), yBot(R)) - 4;
+      const hudAllow = Math.min(95, (opts.topInset || 176) * 0.52) / s;
+      const tMin = Math.max(yTop(L), yTop(R)) - hudAllow;
+
+      let T = -cam.ty / s;
+      const maxT = bMax - H;
+      if (tMin <= maxT) {
+        const nT = clamp(T, tMin, maxT);
+        if (nT !== T) { cam.ty = -nT * s; moved.y = true; }
+      } else {
+        // 部屋の最も狭い両端では下端を床の辺にピタリと固定（下の余白ゼロ、上はHUD裏に壁）
+        if (T !== maxT) { cam.ty = -maxT * s; moved.y = true; }
       }
       return moved;
     }
@@ -1531,30 +1542,17 @@
       const { w, h } = getViewportSize();
       const sw = SCENE_W * cam.scale;
       const sh = SCENE_H * cam.scale;
-      const pad = 36;
       let hitX = false;
       let hitY = false;
 
       if (sw <= w) {
         cam.tx = (w - sw) / 2;
         hitX = true;
-      } else {
-        const minTx = w - sw - pad;
-        const maxTx = pad;
-        if (cam.tx < minTx) { cam.tx = minTx; hitX = true; }
-        else if (cam.tx > maxTx) { cam.tx = maxTx; hitX = true; }
       }
-
       if (sh <= h) {
         cam.ty = (h - sh) / 2;
         hitY = true;
-      } else {
-        const minTy = h - sh - pad + (opts.bottomCut || 0) * cam.scale;  // 部屋の手前の角の外(余白)を画面に出さない（Claude追記）
-        const maxTy = pad + (opts.topInset || 0);
-        if (cam.ty < minTy) { cam.ty = minTy; hitY = true; }
-        else if (cam.ty > maxTy) { cam.ty = maxTy; hitY = true; }
       }
-      // 部屋の外(床の手前の三角・壁の上の空)を画面に出さない（Claude追記）
       if (sw > w && sh > h) {
         const r = clampToRoom(w, h);
         if (r.x) hitX = true;
@@ -1565,13 +1563,15 @@
 
     function centerCamera() {
       const { w, h } = getViewportSize();
-      // 横幅の約1.5倍で表示し、上のHUDの下の領域の中央に部屋の中心を合わせる（Claude追記）
-      const ti = opts.topInset || 0;
-      cam.scale = clamp((w / SCENE_W) * (opts.initialZoom || 1.5), 0.05, 20);
-      // 引いて部屋全体を小さく見せることはしない（1位と同じく、寄った倍率で横に動かして探す）（Claude追記）
-      cam.minS = cam.scale * (opts.minZoomRatio || 1); cam.maxS = cam.scale * (opts.maxZoomRatio || 1.6);
+      const ti = opts.topInset || 176;
+      // 画面幅だけでなく縦長スマホの高さ基準も満たす倍率で、左右両端まで部屋外余白ゼロにする
+      const sByW = (w / SCENE_W) * (opts.initialZoom || 2.5);
+      const sByH = (h / SCENE_H) * (opts.initialHeightZoom || 1.48);
+      cam.scale = clamp(Math.max(sByW, sByH), 0.05, 20);
+      cam.minS = cam.scale * (opts.minZoomRatio || 0.96);
+      cam.maxS = cam.scale * (opts.maxZoomRatio || 1.85);
       cam.tx = (w - SCENE_W * cam.scale) / 2;
-      cam.ty = ti + (h - ti - SCENE_H * cam.scale) / 2 + (opts.initialYOffset || 0);
+      cam.ty = ti + (h - ti - SCENE_H * cam.scale) * 0.55 + (opts.initialYOffset || 0);
       clampCamera();
       applyCamera();
     }
@@ -2021,6 +2021,7 @@
       setCleanProgress,
       bounce,
       highlight,
+      panTo(dx, dy) { cam.tx += dx; cam.ty += dy; clampCamera(); applyCamera(); },
       renderToCanvas,
       destroy,
     };
