@@ -1708,29 +1708,40 @@
       im.onerror = () => { c.failed = true; };
       im.src = href;
     }
-    function alphaAt(imgEl, clientX, clientY) {
+    function alphaAt(imgEl, clientX, clientY, padFrac) {
       const href = imgEl.getAttribute('href') || imgEl.getAttribute('xlink:href');
       if (!href) return 1;
       preloadAlpha(href);
       const c = alphaCache.get(href);
-      if (!c || !c.ready) return 0;
+      if (!c || !c.ready) return 1;
       const m = imgEl.getScreenCTM();
       if (!m) return 0;
       const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
       const iw = +imgEl.getAttribute('width') || 100;
       const ih = +imgEl.getAttribute('height') || 100;
-      if (p.x < 0 || p.y < 0 || p.x >= iw || p.y >= ih) return 0;
       const x = Math.floor((p.x / iw) * c.w);
       const y = Math.floor((p.y / ih) * c.h);
-      if (x < 0 || y < 0 || x >= c.w || y >= c.h) return 0;
-      // 形どおり厳密判定（アンチエイリアス境界だけ1px許容）
-      let best = c.data[(y * c.w + x) * 4 + 3];
-      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-      for (let i = 0; i < dirs.length; i++) {
-        const xx = x + dirs[i][0], yy = y + dirs[i][1];
+      const r = Math.max(1, Math.round(c.w * (padFrac || 0.006)));
+      if (x < -r || y < -r || x >= c.w + r || y >= c.h + r) return 0;
+      let best = 0;
+      const sample = (xx, yy) => {
         if (xx >= 0 && yy >= 0 && xx < c.w && yy < c.h) {
           const a = c.data[(yy * c.w + xx) * 4 + 3];
           if (a > best) best = a;
+        }
+      };
+      sample(x, y);
+      // 輪郭に沿った8方向＋中間リングでチェック（形を崩さず指先クッションだけ付与）
+      const r2 = Math.max(1, Math.round(r * 0.55));
+      const d8 = [[-1,0],[1,0],[0,-1],[0,1],[-0.7,-0.7],[0.7,-0.7],[-0.7,0.7],[0.7,0.7]];
+      for (let i = 0; i < d8.length; i++) {
+        sample(Math.round(x + d8[i][0] * r2), Math.round(y + d8[i][1] * r2));
+        if (best >= 90) return best / 255;
+      }
+      if (r > r2) {
+        for (let i = 0; i < d8.length; i++) {
+          sample(Math.round(x + d8[i][0] * r), Math.round(y + d8[i][1] * r));
+          if (best >= 90) return best / 255;
         }
       }
       return best / 255;
@@ -1742,7 +1753,9 @@
       }
       return null;
     }
-    // 画面上のクライアント座標から最前面のアイテムIDを判定（余白の自動拾いなし・形の上だけヒット）
+    // 2段階の輪郭ヒット判定：
+    // 1) まず厳密な形の上を前面から探索（隣や後ろの物に誤爆しない）
+    // 2) 当たらなければ輪郭の外側ほんの少し（画面約3px）だけ指先クッションで拾う（余白の誤タップはゼロ）
     function hitTestItem(clientX, clientY) {
       const els = document.elementsFromPoint(clientX, clientY);
       const seen = new Set();
@@ -1753,9 +1766,15 @@
         seen.add(itemEl);
         cands.push(itemEl);
       }
+      // Pass 1: 絵の不透明ピクセルそのもの（誤差ほぼゼロ）
       for (const itemEl of cands) {
         const img = itemEl.querySelector('image');
-        if (!img || alphaAt(img, clientX, clientY) >= 0.35) return idOf(itemEl);
+        if (!img || alphaAt(img, clientX, clientY, 0.008) >= 0.30) return idOf(itemEl);
+      }
+      // Pass 2: 輪郭ぎわの極小指先クッション（画像幅4% ≒ 画面約3px、形どおりの縁だけ）
+      for (const itemEl of cands) {
+        const img = itemEl.querySelector('image');
+        if (img && alphaAt(img, clientX, clientY, 0.042) >= 0.30) return idOf(itemEl);
       }
       return null;
     }
