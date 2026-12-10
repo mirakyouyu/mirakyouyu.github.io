@@ -136,45 +136,22 @@ export function createShopScene({ levels = { rod: 0, bait: 0, rig: 0 }, selected
         onReady: () => { tempCounter.visible = false; stage3d.requestRender(); },
       });
 
-      // 選択中の道具の下に光る丸いスポット台
+      // 選択中の道具の下に光る丸いスポット台(中央の2D進化ショーケースを照らす台座)
       spotRing = new THREE.Mesh(
-        geo('shopSpotRing', () => { const r = new THREE.RingGeometry(0.45, 0.58, 28); r.rotateX(-Math.PI / 2); return r; }),
-        new THREE.MeshBasicMaterial({ color: '#ffd966', transparent: true, opacity: 0.88, depthWrite: false }),
+        geo('shopSpotRing', () => { const r = new THREE.RingGeometry(0.55, 0.72, 32); r.rotateX(-Math.PI / 2); return r; }),
+        new THREE.MeshBasicMaterial({ color: '#ffd966', transparent: true, opacity: 0.85, depthWrite: false }),
       );
-      spotRing.position.set(SLOT_X[selected], 1.18, 0.28);
+      spotRing.position.set(0, 1.18, 0.28);
       scene.add(spotRing);
 
-      // 3つの道具(竿・エサ瓶・仕掛け箱)を丸い木製台座＋接地影つきでカウンター上へ配置
       const pedMat = new THREE.MeshPhongMaterial({ color: '#c8925a', map: woodTex, specular: '#4a3622', shininess: 32 });
-      const pedGeo = geo('shopPedV2', () => new THREE.CylinderGeometry(0.42, 0.46, 0.1, 20));
-      for (const k of ['rod', 'bait', 'rig']) {
-        const ped = new THREE.Mesh(pedGeo, pedMat);
-        ped.position.set(SLOT_X[k], 1.12, 0.28);
-        scene.add(ped);
-        const pSh = makeContactShadow(0.52, 0.52, 0.45, 0.0);
-        pSh.position.set(SLOT_X[k], 1.09, 0.28);
-        scene.add(pSh);
-
-        const holder = new THREE.Group();
-        holder.position.set(SLOT_X[k], 1.32, 0.28);
-        const fb = FALLBACK[k]({ lv: lvMap[k] || 0 });
-        fb.scale.setScalar(k === 'rod' ? 0.55 : 0.72);
-        holder.add(fb);
-
-        const spec = ITEM_GLB[k];
-        mountGlbAsset(holder, spec.url, {
-          position: spec.pos,
-          rotation: spec.rot,
-          scale: spec.scale,
-          castShadow: false,
-          receiveShadow: false,
-          shininess: spec.shininess || 28,
-          specular: spec.specular || '#3e3328',
-          onReady: () => { fb.visible = false; stage3d.requestRender(); },
-        });
-        scene.add(holder);
-        items[k] = holder;
-      }
+      const pedGeo = geo('shopPedV2', () => new THREE.CylinderGeometry(0.52, 0.58, 0.1, 24));
+      const ped = new THREE.Mesh(pedGeo, pedMat);
+      ped.position.set(0, 1.12, 0.28);
+      scene.add(ped);
+      const pSh = makeContactShadow(0.64, 0.64, 0.45, 0.0);
+      pSh.position.set(0, 1.09, 0.28);
+      scene.add(pSh);
 
       spark = sparkles(scene, 40);
       return { scene, camera };
@@ -210,32 +187,13 @@ export function createShopScene({ levels = { rod: 0, bait: 0, rig: 0 }, selected
       this.setLevel(k, lv);
       jumpT = 0; fast = true;
       stage3d.setProfile({ mode: 'capped', fps: 30, maxDpr: 1.25 });
-      spark.burst(new THREE.Vector3(SLOT_X[k], 1.85, 0.4), {
-        count: 28, speed: 2.3, up: 2.1, size: [0.035, 0.075], life: 1.3,
-        colors: ['#ffd34d', '#fff1b0', '#ffffff'],
+      spark.burst(new THREE.Vector3(0, 1.95, 0.45), {
+        count: 32, speed: 2.5, up: 2.2, size: [0.04, 0.08], life: 1.3,
+        colors: ['#ffd34d', '#fff1b0', '#7be3ff', '#ffffff'],
       });
     },
     update(dt, t) {
-      for (const k of ['rod', 'bait', 'rig']) {
-        const isSel = k === selected;
-        const target = isSel ? 1 : 0;
-        lift[k] += (target - lift[k]) * Math.min(1, dt * 9);
-        const m = items[k];
-        if (!m) continue;
-        let y = 1.24 + lift[k] * 0.36 + (isSel ? Math.sin(t * 2.1) * 0.045 : 0);
-        let extra = 0;
-        if (isSel && jumpT >= 0) {
-          const q = Math.min(1, jumpT / 0.85);
-          y += Math.sin(q * Math.PI) * 0.65;
-          extra = q * Math.PI * 4;
-        }
-        m.position.set(SLOT_X[k], y, 0.28 + lift[k] * 0.45);
-        const lvBoost = 1 + (lvMap[k] || 0) * 0.03;
-        m.scale.setScalar((0.92 + lift[k] * 0.22) * lvBoost);
-        m.rotation.y = isSel ? t * 0.75 + extra : 0.25;
-      }
       if (spotRing) {
-        spotRing.position.x += (SLOT_X[selected] - spotRing.position.x) * Math.min(1, dt * 12);
         spotRing.scale.setScalar(1 + Math.sin(t * 3.0) * 0.06);
       }
       if (jumpT >= 0) {

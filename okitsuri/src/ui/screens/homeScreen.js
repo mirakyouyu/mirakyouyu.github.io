@@ -5,7 +5,7 @@ import * as haptics from '../../platform/haptics.js';
 import { go } from '../router.js';
 import { SPOTS, spotById } from '../../data/spots.js';
 import { levelOf, levelProgress, unlockedSpotIdsForLevel, unseenUnlockedSpotIds, nextSpotUnlock } from '../../core/levelLogic.js';
-import { GEAR, GEAR_MAX, GEAR_PRICES } from '../../data/gear.js';
+import { hasAffordableGear } from '../../data/gear.js';
 import { fmtLeft } from '../format.js';
 import { ICON } from '../icons.js';
 import { moneyPill, lvPill } from '../chrome.js';
@@ -21,7 +21,7 @@ export default {
     if (!open.includes(spot)) { spot = open[0]; state.update((s) => { s.currentSpotId = spot.id; }); }
     const unseen = unseenUnlockedSpotIds(d).length > 0;
     const next = nextSpotUnlock(d.totalWaitMs);
-    const canUpgrade = GEAR.some((g) => d.gear[g.id] < GEAR_MAX && d.money >= GEAR_PRICES[d.gear[g.id]]);
+    const canUpgrade = hasAffordableGear(d);
 
     stage3d.mount(() => createHomeScene({ spotId: spot.id }));
 

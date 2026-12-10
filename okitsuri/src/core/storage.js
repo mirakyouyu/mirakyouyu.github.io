@@ -1,5 +1,7 @@
+import { defaultGearState, normalizeCategoryGear } from '../data/gear.js';
+
 const KEY = 'okitsuri_save_v1';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export function defaultSave() {
   return {
@@ -8,7 +10,7 @@ export function defaultSave() {
     totalWaitMs: 0,               // 1分以上置いた回の合計時間(レベルの元)
     currentSpotId: 'brook',
     seenUnlockSpotIds: ['brook'], // 地図で開通の演出を見た釣り場
-    gear: { rod: 0, bait: 0, rig: 0 },
+    gear: defaultGearState(),
     inventory: [],
     encyclopedia: {},
     activeSession: null,
@@ -42,7 +44,8 @@ export function migrate(data) {
   const n = (v, d) => (Number.isFinite(v) && v >= 0 ? v : d);
   out.money = n(out.money, 0); out.totalWaitMs = n(out.totalWaitMs, 0);
   out.gear = {};
-  for (const k of ['rod', 'bait', 'rig']) out.gear[k] = Math.min(5, Math.floor(n(data.gear?.[k], 0)));
+  for (const k of ['rod', 'bait', 'rig']) out.gear[k] = normalizeCategoryGear(data.gear?.[k]);
+  out.schemaVersion = SCHEMA_VERSION;
   if (!Array.isArray(out.inventory)) out.inventory = [];
   if (!out.encyclopedia || typeof out.encyclopedia !== 'object' || Array.isArray(out.encyclopedia)) out.encyclopedia = {};
   if (!Array.isArray(out.seenUnlockSpotIds)) out.seenUnlockSpotIds = ['brook'];

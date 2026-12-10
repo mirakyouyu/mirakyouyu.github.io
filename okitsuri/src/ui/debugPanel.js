@@ -4,6 +4,7 @@ import * as session from '../core/session.js';
 import * as wakeLock from '../platform/wakeLock.js';
 import { forceNextVariant } from '../core/fishingLogic.js';
 import { levelOf } from '../core/levelLogic.js';
+import { GRADE_COUNT, GRADE_LV_MAX } from '../data/gear.js';
 import { refresh, currentScreen } from './router.js';
 
 export function mount() {
@@ -23,7 +24,8 @@ export function mount() {
         ${['giant', 'shiny', 'gold'].map((v) => `<button data-var="${v}">${{ giant: '巨大', shiny: '光沢', gold: '黄金' }[v]}</button>`).join('')}
         <div class="dbg-h">その他</div>
         <button data-d="money">所持金 +5,000G</button>
-        <button data-d="gearmax">釣具を全部Lv5</button>
+        <button data-d="moneybig">所持金 +500,000G</button>
+        <button data-d="gearmax">釣具を全10種Lv5</button>
         <button data-d="reset">セーブ全リセット</button>
       </div>` : ''}`;
   };
@@ -40,7 +42,15 @@ export function mount() {
     if (t.dataset.total) { state.update((d) => { d.totalWaitMs += Number(t.dataset.total) * 60000; }); again(); }
     if (t.dataset.var) { forced = t.dataset.var; forceNextVariant(forced); }
     if (t.dataset.d === 'money') { state.update((d) => { d.money += 5000; }); again(); }
-    if (t.dataset.d === 'gearmax') { state.update((d) => { d.gear = { rod: 5, bait: 5, rig: 5 }; }); again(); }
+    if (t.dataset.d === 'moneybig') { state.update((d) => { d.money += 500000; }); again(); }
+    if (t.dataset.d === 'gearmax') {
+      state.update((d) => {
+        for (const k of ['rod', 'bait', 'rig']) {
+          d.gear[k] = { equipped: GRADE_COUNT - 1, levels: new Array(GRADE_COUNT).fill(GRADE_LV_MAX) };
+        }
+      });
+      again();
+    }
     if (t.dataset.d === 'reset') { if (session.isFishing()) session.end('touch'); state.resetAll(); location.hash = ''; location.reload(); }
     draw();
   });
